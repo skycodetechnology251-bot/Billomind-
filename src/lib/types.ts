@@ -20,6 +20,14 @@ export type Bootstrap = {
   payment_methods: Record<string, string>;
   order_types: Record<string, string>;
   states: Record<string, string>;
+  product_form?: {
+    size_groups: { key: string; label: string; sizes: string[] }[];
+    default_sizes: string[];
+    patterns: Record<string, string>;
+    colours: string[];
+    website_categories: { id: number; name: string; parent_id: number | null }[];
+    default_website_category: number | null;
+  };
 };
 
 export type ProductRow = {
@@ -30,6 +38,7 @@ export type ProductRow = {
 export type ProductDetail = ProductRow & {
   description: string | null; hsn_sac: string | null; category_id: number | null; tax_rate_id: number | null; tax_rate: number | null;
   price_includes_tax: boolean; cost_price: number | null; reorder_level: string; track_stock: boolean; size: string | null; color: string | null;
+  fabric?: string | null; pattern?: string | null;
   photos: { id: number; url: string; on_website: boolean }[];
   stock_by_branch: { branch_id: number; branch: string | null; quantity: string }[];
   variants: ProductRow[];

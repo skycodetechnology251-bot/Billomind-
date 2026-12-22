@@ -52,3 +52,32 @@ test('receipt-printer labels use the printer barcode command, one cut per copy',
   const at = c128.findIndex((b, i) => b === 0x1d && c128[i + 1] === 0x6b);
   assert.deepEqual(c128.slice(at, at + 6), [0x1d, 0x6b, 73, 10, 0x7b, 0x42]);   // {B + 8 characters
 });
+
+test('product form kind follows the business types', async () => {
+  const { kindsFor, KINDS } = await import('../productKinds');
+  assert.deepEqual(kindsFor(['garments', 'ecommerce']), ['garments']);
+  assert.deepEqual(kindsFor(['retail', 'garments', 'ecommerce']), ['garments', 'retail']);
+  assert.deepEqual(kindsFor(['cafe']), ['cafe']);
+  assert.deepEqual(kindsFor(['it_services']), ['services']);
+  assert.deepEqual(kindsFor([]), ['retail']);
+  assert.equal(KINDS.cafe.trackStock, false);
+  assert.ok(KINDS.grocery.units.includes('kg'));
+});
+
+test('label sheets: 1 to 5 across, rows fill the paper', async () => {
+  const { labelGrid, labelHtml } = await import('../labelHtml');
+  const a4 = [1, 2, 3, 4, 5].map((c) => labelGrid('a4', c));
+  assert.deepEqual(a4.map((g) => g.cols), [1, 2, 3, 4, 5]);
+  for (const g of a4) {
+    assert.ok(g.cols * g.w + (g.cols - 1) * 2 <= 210 - 16 + 0.01);      // fits across
+    assert.ok(g.rows * g.h + (g.rows - 1) * 2 <= 297 - 16 + 0.01);      // fits down
+  }
+  assert.equal(labelGrid('a4', 3).perPage, 3 * labelGrid('a4', 3).rows);
+  assert.equal(labelGrid('roll', 4).perPage, 1);
+  assert.equal(labelGrid('a4', 9).cols, 5);
+  const html = labelHtml({ name: 'A & B', price: 100, mrp: null, sku: 'X' }, { modules: '101', text: 'X' }, 7, 'a5', 2, { price: true, mrp: true, shop: null });
+  assert.ok(html.includes('size: 148mm 210mm'));
+  assert.ok(html.includes('repeat(2,'));
+  assert.equal(html.split('class="l"').length - 1, 7);
+  assert.ok(html.includes('A &amp; B'));
+});

@@ -3,7 +3,7 @@
 React Native (Expo SDK 58) app for **BilloMind AI POS**: GST billing, products and stock, customers, reports,
 CrazyShoppe online orders and price ideas, and client renewals, on Android and iPhone.
 
-It talks to your BilloMind website (version **1.13.1 or later**) through its mobile API. Staff sign in with their
+It talks to your BilloMind website (version **1.13.2 or later**) through its mobile API. Staff sign in with their
 BilloMind email and password and see only what their role allows.
 
 ## What it does
@@ -12,8 +12,8 @@ BilloMind email and password and see only what their role allows.
 |---|---|
 | Billing | Tap items or scan barcodes / CrazyShoppe QR labels, change quantities, discount, customer phone/GSTIN. GST and totals come from the server (same code as the website). Cash with change, UPI with an on-screen QR, card, split payments. Café: takeaway / dine-in / table. A retried checkout never makes two bills. |
 | Bills | Today / 7 days / all, search. Each bill: Bluetooth print, share PDF, phone print, WhatsApp link (customer opens it without signing in), cancel with a reason. |
-| Products & stock | List, search, low stock. Add / edit with camera or gallery photo and barcode scan (same rules as the website form). Stock in / out / count, per branch, with history. |
-| Barcodes & labels | Each product shows its barcode (EAN-13 for barcode numbers, Code 128 for SKUs, same as the website). Print labels with name, price, MRP and barcode: on the Bluetooth receipt printer, as 50 × 25 mm label PDF, or an A4 sticker sheet (3 × 8). |
+| Products & stock | List, search, low stock. The add form follows the business type: sizes (several sizes make one style with stock per size), colour, fabric and pattern for clothing; short menu items for cafés; weight units for grocery; HSN and MRP for medicines; SAC service items for IT agencies. Camera photo, barcode scan, CrazyShoppe publishing. Same rules as the website form. Stock in / out / count, per branch, with history. |
+| Barcodes & labels | Each product shows its barcode (EAN-13 for barcode numbers, Code 128 for SKUs, same as the website). Print labels with name, price, MRP and barcode: on the Bluetooth receipt printer, or as a PDF on A4, A5 or Letter with 1 to 5 labels across (rows fill the page), or a 50 × 25 mm label roll. |
 | Home | Today vs yesterday, last 7 days, low stock, recent bills, things that need attention. |
 | Customers | Shoppers from bills (by phone, with WhatsApp), service clients with dues; add a client. |
 | Reports | Today, yesterday, 7 / 30 days, this month: net sales, GST, profit, payments, top items, categories. |

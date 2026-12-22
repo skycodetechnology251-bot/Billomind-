@@ -1,14 +1,15 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, ScrollView, Switch, View } from 'react-native';
 
 import { Barcode } from '@/components/Barcode';
 import { Badge, Button, Chip, ErrorNote, Field, Glass, IconButton, Loading, Row, Screen, Section, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { productBarcode } from '@/lib/barcode';
-import { labelHtml, type LabelSize } from '@/lib/labelHtml';
+import { labelGrid, labelHtml, PAPERS, type Paper } from '@/lib/labelHtml';
+import { storage } from '@/lib/storage';
 import { printer } from '@/lib/printer';
 import { useAuth } from '@/lib/auth';
 import { dateTime, rupees } from '@/lib/money';
@@ -36,8 +37,17 @@ export default function Product() {
   const [withShop, setWithShop] = useState(true);
   const [labelBusy, setLabelBusy] = useState<string | null>(null);
   const [labelMsg, setLabelMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // Paper and labels across, remembered on this phone.
+  const [layout, setLayout] = useState<{ paper: Paper; cols: number }>({ paper: 'a4', cols: 3 });
+  useEffect(() => { storage.getJson('billomind.labels', { paper: 'a4' as Paper, cols: 3 }).then(setLayout); }, []);
+  const changeLayout = (patch: Partial<{ paper: Paper; cols: number }>) => {
+    const next = { ...layout, ...patch };
+    setLayout(next);
+    storage.setJson('billomind.labels', next);
+  };
+  const grid = labelGrid(layout.paper, layout.cols);
 
-  const printLabels = async (how: 'bt' | LabelSize) => {
+  const printLabels = async (how: 'bt' | 'pdf') => {
     if (!p || !code) return;
     setLabelBusy(how);
     setLabelMsg(null);
@@ -50,9 +60,10 @@ export default function Product() {
         await printer.printLabels(item, code, copies, opts);
         setLabelMsg({ ok: true, text: `${copies} label(s) sent to the printer.` });
       } else {
-        const html = labelHtml(item, code, copies, how, opts);
+        const html = labelHtml(item, code, copies, layout.paper, layout.cols, opts);
         if (Platform.OS === 'web') { await Print.printAsync({ html }); return; }
-        const { uri } = await Print.printToFileAsync({ html, ...(how === 'single' ? { width: 142, height: 71 } : {}) });
+        const pt = (mm: number) => Math.round((mm / 25.4) * 72);
+        const { uri } = await Print.printToFileAsync({ html, width: pt(PAPERS[layout.paper].w), height: pt(PAPERS[layout.paper].h) });
         if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Labels for ' + p.name });
         else await Print.printAsync({ uri });
       }
@@ -86,7 +97,7 @@ export default function Product() {
 
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: p.name, headerRight: () => can('products.manage') && !p.parent_id
+      <Stack.Screen options={{ title: p.name, headerRight: () => can('products.manage') && !p.parent_id && !p.is_style
         ? <Button title="Edit" small kind="ghost" onPress={() => router.push({ pathname: '/product/edit', params: { id: p.id } })} /> : null }} />
       <View style={{ height: 90 }} />
       {p.image || p.photos.length ? (
@@ -131,9 +142,24 @@ export default function Product() {
             </View>
             <View style={{ gap: 10, marginTop: 12 }}>
               <Button title="Print on Bluetooth printer" icon="print-outline" busy={labelBusy === 'bt'} onPress={() => printLabels('bt')} />
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button title="Labels 50×25" small kind="ghost" icon="pricetag-outline" style={{ flex: 1 }} busy={labelBusy === 'single'} onPress={() => printLabels('single')} />
-                <Button title="A4 sheet (3×8)" small kind="ghost" icon="grid-outline" style={{ flex: 1 }} busy={labelBusy === 'a4'} onPress={() => printLabels('a4')} />
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
+                <T size={13} weight="600" style={{ marginBottom: 6 }}>Paper</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                  {(Object.keys(PAPERS) as Paper[]).map((k) => <Chip key={k} label={PAPERS[k].label} active={layout.paper === k} onPress={() => changeLayout({ paper: k })} />)}
+                </View>
+                {layout.paper !== 'roll' ? (
+                  <>
+                    <T size={13} weight="600" style={{ marginBottom: 6 }}>Labels across the page</T>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                      {[1, 2, 3, 4, 5].map((c) => <Chip key={c} label={String(c)} active={layout.cols === c} onPress={() => changeLayout({ cols: c })} />)}
+                    </View>
+                  </>
+                ) : null}
+                <T size={12} muted style={{ marginBottom: 8 }}>
+                  {layout.paper === 'roll' ? 'One 50 × 25 mm label per page.'
+                    : `${grid.cols} × ${grid.rows} = ${grid.perPage} labels per page, each ${Math.round(grid.w)} × ${Math.round(grid.h)} mm · ${Math.ceil(copies / grid.perPage)} page(s)`}
+                </T>
+                <Button title={`PDF labels (${PAPERS[layout.paper].label})`} kind="ghost" icon="document-outline" busy={labelBusy === 'pdf'} onPress={() => printLabels('pdf')} />
               </View>
             </View>
             {labelMsg ? <T weight="600" color={labelMsg.ok ? colors.good : colors.danger} style={{ marginTop: 8 }}>{labelMsg.text}</T> : null}
