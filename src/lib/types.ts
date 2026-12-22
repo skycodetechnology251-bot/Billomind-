@@ -107,11 +107,12 @@ export type ClientDetail = Omit<ClientRow, 'services' | 'due'> & { state_code: s
 
 export type OnlineOrderRow = {
   id: number; number: string; status: string; status_label: string; payment_status: string | null; payment_method: string | null;
-  customer: string | null; phone: string | null; total: number; items: number | null; placed_at: string | null; invoice: string | null;
+  customer: string | null; phone: string | null; total: number; item_count: number; placed_at: string | null; invoice: string | null;
 };
 export type OnlineOrderDetail = OnlineOrderRow & {
   email: string | null; address: string | null; city: string | null; postcode: string | null; notes: string | null;
   subtotal: number; discount: number; shipping: number; tax: number; carrier: string | null; tracking_number: string | null; next: string[];
+  sale_id: number | null; can_bill: boolean;
   items: { id: number; name: string; options: string | null; sku: string | null; quantity: string; price: number; total: number; linked: boolean }[];
 };
 

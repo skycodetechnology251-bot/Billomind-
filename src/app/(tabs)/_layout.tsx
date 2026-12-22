@@ -6,10 +6,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
+import { useOrderAlerts } from '@/lib/orderAlerts';
 
 export default function TabsLayout() {
-  const { colors, can } = useAuth();
+  const { colors, can, boot } = useAuth();
   const cart = useCart();
+  const { newOrders } = useOrderAlerts();
+  const online = !!boot?.features.online_store && can('sales.view');
   const count = cart.lines.length;
   return (
     <Tabs screenOptions={{
@@ -31,6 +34,10 @@ export default function TabsLayout() {
         tabBarIcon: ({ color, size }) => <Ionicons name="cart-outline" color={color as string} size={size} />,
       }} />
       <Tabs.Screen name="products" options={{ title: 'Products', href: can('products.view') ? undefined : null, tabBarIcon: ({ color, size }) => <Ionicons name="cube-outline" color={color as string} size={size} /> }} />
+      <Tabs.Screen name="orders" options={{
+        title: 'Orders', href: online ? undefined : null, tabBarBadge: newOrders || undefined, tabBarBadgeStyle: { backgroundColor: colors.accent, color: '#1c1917' },
+        tabBarIcon: ({ color, size }) => <Ionicons name="bag-handle-outline" color={color as string} size={size} />,
+      }} />
       <Tabs.Screen name="sales" options={{ title: 'Bills', href: can('sales.view') ? undefined : null, tabBarIcon: ({ color, size }) => <Ionicons name="receipt-outline" color={color as string} size={size} /> }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: ({ color, size }) => <Ionicons name="grid-outline" color={color as string} size={size} /> }} />
     </Tabs>

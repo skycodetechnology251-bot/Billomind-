@@ -1,8 +1,8 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Badge, Button, ErrorNote, Field, Glass, Loading, Row, Screen, Section, T } from '@/components/ui';
+import { Badge, Button, ErrorNote, Field, Glass, IconButton, Loading, Row, Screen, Section, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dateTime, rupees } from '@/lib/money';
@@ -21,7 +21,7 @@ const ACTION: Record<string, { title: string; icon: 'cube-outline' | 'airplane-o
 export default function OnlineOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, can } = useAuth();
-  const { data, error, reload } = useApi<{ data: OnlineOrderDetail }>(`/mobile/online-orders/${id}`);
+  const { data, error, reload, setData } = useApi<{ data: OnlineOrderDetail }>(`/mobile/online-orders/${id}`);
   const [carrier, setCarrier] = useState('');
   const [tracking, setTracking] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -42,11 +42,38 @@ export default function OnlineOrder() {
     }
   };
 
+  const refresh = async () => {
+    setBusy('refresh');
+    setMsg(null);
+    try {
+      setData(await api.post<{ data: OnlineOrderDetail }>(`/mobile/online-orders/${id}/refresh`));
+      setMsg({ ok: true, text: 'Updated from CrazyShoppe.' });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const bill = async () => {
+    setBusy('bill');
+    setMsg(null);
+    try {
+      const r = await api.post<{ message: string; sale_id: number }>(`/mobile/online-orders/${id}/invoice`);
+      router.push({ pathname: '/sale/[id]', params: { id: r.sale_id } });
+      reload();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   if (!o) return <Screen><View style={{ height: 90 }} />{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
 
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: '#' + o.number }} />
+      <Stack.Screen options={{ title: '#' + o.number, headerRight: () => <IconButton icon="refresh" label="Update from CrazyShoppe" onPress={refresh} color={colors.brand} /> }} />
       <View style={{ height: 90 }} />
       <Glass strong>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -76,6 +103,18 @@ export default function OnlineOrder() {
         </Glass>
       </Section>
       {msg ? <T weight="600" color={msg.ok ? colors.good : colors.danger} style={{ marginVertical: 8 }}>{msg.text}</T> : null}
+      {o.sale_id ? (
+        <Button title={`Open bill ${o.invoice ?? ''}`} icon="receipt-outline" kind="ghost" style={{ marginBottom: 12 }}
+          onPress={() => router.push({ pathname: '/sale/[id]', params: { id: o.sale_id! } })} />
+      ) : o.can_bill && can('sales.create') ? (
+        <Glass>
+          <T weight="700">GST bill for this order</T>
+          <T size={13} muted style={{ marginVertical: 6 }}>
+            {o.items.some((i) => !i.linked) ? 'Some items are not linked to a product yet. Link them on the BilloMind website first.' : 'Makes the tax invoice from the order. Stock was already taken when the order came in.'}
+          </T>
+          <Button title="Make GST bill" icon="document-text-outline" busy={busy === 'bill'} disabled={o.items.some((i) => !i.linked)} onPress={bill} />
+        </Glass>
+      ) : null}
       {can('sales.create') && o.next.length ? (
         <Glass>
           {o.next.includes('shipped') ? (
@@ -85,9 +124,9 @@ export default function OnlineOrder() {
             </>
           ) : null}
           <View style={{ gap: 10 }}>
-            {o.next.filter((s) => s !== o.status || s === 'shipped').map((s) => ACTION[s] ? (
+            {o.next.filter((s) => s !== o.status || s === 'shipped').map((s, i) => ACTION[s] ? (
               <Button key={s} title={s === 'shipped' && o.status === 'shipped' ? 'Update tracking' : ACTION[s].title} icon={ACTION[s].icon}
-                kind={s === 'cancelled' ? 'danger' : 'primary'} busy={busy === s} onPress={() => move(s)} />
+                kind={s === 'cancelled' ? 'ghost' : i === 0 ? 'primary' : 'ghost'} busy={busy === s} onPress={() => move(s)} />
             ) : null)}
           </View>
         </Glass>

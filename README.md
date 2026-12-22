@@ -3,7 +3,7 @@
 React Native (Expo SDK 58) app for **BilloMind AI POS**: GST billing, products and stock, customers, reports,
 CrazyShoppe online orders and price ideas, and client renewals, on Android and iPhone.
 
-It talks to your BilloMind website (version **1.13.0 or later**) through its mobile API. Staff sign in with their
+It talks to your BilloMind website (version **1.13.1 or later**) through its mobile API. Staff sign in with their
 BilloMind email and password and see only what their role allows.
 
 ## What it does
@@ -16,7 +16,7 @@ BilloMind email and password and see only what their role allows.
 | Home | Today vs yesterday, last 7 days, low stock, recent bills, things that need attention. |
 | Customers | Shoppers from bills (by phone, with WhatsApp), service clients with dues; add a client. |
 | Reports | Today, yesterday, 7 / 30 days, this month: net sales, GST, profit, payments, top items, categories. |
-| CrazyShoppe | Online orders: pack, ship (courier + tracking), deliver, cancel. Price ideas: lower or raise in one tap. |
+| CrazyShoppe | **Orders** tab with a badge for new orders; the app checks CrazyShoppe every 2 minutes while open (pull down to check now) and buzzes on a new order. Pack, ship (courier + tracking), deliver, cancel, and make the GST bill. Price ideas: lower or raise in one tap. |
 | Renewals | Domains, hosting, SSL due or expired; send a reminder (email + WhatsApp) or draft the renewal invoice. |
 | Printer | Bluetooth ESC/POS receipt printers, 58 mm or 80 mm, auto-print after each bill, kitchen ticket (KOT), UPI QR on the receipt. |
 
@@ -35,7 +35,20 @@ On the sign-in screen enter your BilloMind website address (for example `billing
 
 Bluetooth printing and the camera need a **development build or a release build**; they are not in Expo Go.
 
-## Build the Android app (APK) and iPhone app
+## Signed Android APK (GitHub, no setup on your computer)
+
+`.github/workflows/android-apk.yml` builds the app on GitHub's machines:
+
+1. Add three repository secrets once (Settings → Secrets and variables → Actions):
+   `ANDROID_KEYSTORE_BASE64` (the release keystore, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`billomind`).
+2. Actions → **Android APK** → Run workflow (or push a tag such as `v1.0.1`).
+3. After about 20 minutes the signed APK is on the **Releases** page, and as a build artifact.
+
+Each build gets a higher version code, so a new APK installs over the old one. Without the secrets, every push
+still builds a test APK (signed with a throw-away debug key, not published) to check that the app compiles.
+Keep the keystore and its password safe: every update must be signed with the same key.
+
+## Build the Android app (APK) and iPhone app with EAS
 
 Builds run in the cloud with EAS, so you do not need Android Studio or Xcode:
 
@@ -90,7 +103,8 @@ Base `https://<your BilloMind website>/api/v1`, header `Authorization: Bearer <t
 - Products: `GET /mobile/products`, `GET|POST /mobile/products/{id}`, `POST /mobile/products`, `POST /mobile/products/{id}/stock`.
 - Bills: `GET /mobile/sales`, `GET /mobile/sales/{id}` (full invoice + `share_url`), `POST /mobile/sales/{id}/cancel`.
 - `GET /mobile/customers`, `GET|POST /mobile/clients`, `GET /mobile/reports?range=`.
-- `GET /mobile/online-orders`, `GET /mobile/online-orders/{id}`, `POST /mobile/online-orders/{id}/status`.
+- `GET /mobile/online-orders`, `GET /mobile/online-orders/{id}`, `POST /mobile/online-orders/{id}/status`,
+  `POST /mobile/online-orders/pull` (check CrazyShoppe now), `POST /mobile/online-orders/{id}/refresh`, `POST /mobile/online-orders/{id}/invoice` (GST bill).
 - `GET /mobile/price-ideas`, `POST /mobile/price-ideas/{id}/apply|dismiss`.
 - `GET /mobile/renewals`, `POST /mobile/renewals/{id}/remind`, `POST /mobile/renewals/invoice`.
 

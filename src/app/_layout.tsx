@@ -7,13 +7,16 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Backdrop } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
+import { OrderAlertsProvider } from '@/lib/orderAlerts';
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
         <CartProvider>
-          <Navigator />
+          <OrderAlertsProvider>
+            <Navigator />
+          </OrderAlertsProvider>
         </CartProvider>
       </AuthProvider>
     </SafeAreaProvider>

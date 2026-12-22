@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, ErrorNote, Glass, Loading, Row, Screen, Section, Stat, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { dateTime, rupees, shortDate } from '@/lib/money';
+import { useOrderAlerts } from '@/lib/orderAlerts';
 import type { Dashboard } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
@@ -14,6 +15,9 @@ export default function Home() {
   const { boot, colors, can } = useAuth();
   const top = useSafeAreaInsets().top;
   const { data, error, loading, reload } = useApi<Dashboard>('/mobile/dashboard');
+  const { newOrders } = useOrderAlerts();
+  // A new CrazyShoppe order arrived: refresh the numbers.
+  useEffect(() => { if (newOrders) reload(); }, [newOrders]); // eslint-disable-line react-hooks/exhaustive-deps
   const max = Math.max(1, ...(data?.last7.map((d) => d.total) ?? [1]));
   const change = data && data.yesterday ? Math.round(((data.today.total - data.yesterday) / data.yesterday) * 100) : null;
 
@@ -57,7 +61,7 @@ export default function Home() {
           {(data.price_ideas > 0 || data.online_orders_new > 0 || (data.services && data.services.renewals_30d > 0)) ? (
             <Section title="Needs attention">
               <Glass padded={false} style={{ paddingHorizontal: 14 }}>
-                {data.online_orders_new > 0 ? <Row icon="bag-handle-outline" title={`${data.online_orders_new} new online order(s)`} subtitle="CrazyShoppe — pack and ship" onPress={() => router.push('/online')} /> : null}
+                {data.online_orders_new > 0 ? <Row icon="bag-handle-outline" title={`${data.online_orders_new} new online order(s)`} subtitle="CrazyShoppe — pack and ship" onPress={() => router.push('/(tabs)/orders')} /> : null}
                 {data.price_ideas > 0 ? <Row icon="sparkles-outline" title={`${data.price_ideas} price idea(s)`} subtitle="Another seller changed a price" onPress={() => router.push('/price-ideas')} /> : null}
                 {data.services && data.services.renewals_30d > 0 ? <Row icon="refresh-circle-outline" title={`${data.services.renewals_30d} renewal(s) in 30 days`} subtitle={`Outstanding ${rupees(data.services.outstanding, { decimals: false })} · overdue ${rupees(data.services.overdue, { decimals: false })}`} onPress={() => router.push('/renewals')} /> : null}
               </Glass>
