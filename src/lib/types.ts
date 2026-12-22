@@ -1,0 +1,121 @@
+/** Shapes returned by the BilloMind mobile API (money in paise). */
+
+export type Permission = 'pos.use' | 'sales.create' | 'sales.view' | 'sales.refund' | 'products.view' | 'products.manage' | 'stock.adjust'
+  | 'customers.manage' | 'reports.view' | 'settings.manage' | 'billing.manage';
+
+export type Theme = { key: string; c50: string; c100: string; c500: string; c600: string; c700: string; accent: string | null };
+
+export type Bootstrap = {
+  api: number;
+  server_version: string;
+  user: { id: number; name: string; email: string; permissions: Permission[] };
+  business: { id: number; name: string; legal_name: string | null; gstin: string | null; state_code: string; phone: string | null; email: string | null;
+    address: string | null; logo: string | null; types: string[]; theme: Theme };
+  features: { cafe: boolean; garments: boolean; it_services: boolean; online_store: boolean };
+  invoice: { template: string; footer: string | null; terms: string | null; upi_id: string | null; show_savings: boolean };
+  branches: { id: number; name: string }[];
+  categories: { id: number; name: string }[];
+  tax_rates: { id: number; name: string; rate: number }[];
+  units: Record<string, string>;
+  payment_methods: Record<string, string>;
+  order_types: Record<string, string>;
+  states: Record<string, string>;
+};
+
+export type ProductRow = {
+  id: number; name: string; variant: string; sku: string; barcode: string | null; price: number; mrp: number | null; unit: string;
+  is_style: boolean; parent_id: number | null; category: string | null; stock: string | null; low: boolean; image: string | null; active: boolean;
+};
+
+export type ProductDetail = ProductRow & {
+  description: string | null; hsn_sac: string | null; category_id: number | null; tax_rate_id: number | null; tax_rate: number | null;
+  price_includes_tax: boolean; cost_price: number | null; reorder_level: string; track_stock: boolean; size: string | null; color: string | null;
+  photos: { id: number; url: string; on_website: boolean }[];
+  stock_by_branch: { branch_id: number; branch: string | null; quantity: string }[];
+  variants: ProductRow[];
+  movements: { type: string; change: string; balance: string; branch: string | null; reason: string | null; at: string | null }[];
+};
+
+export type Page<T> = { data: T[]; page: number; next_page: number | null; total?: number };
+
+export type SaleRow = {
+  id: number; number: string; date: string; status: 'completed' | 'cancelled'; customer: string | null; phone: string | null; gstin: string | null;
+  order_type: string | null; token: number | null; total: number; paid: number; change: number; methods: string[];
+};
+
+export type InvoiceItem = {
+  name: string; variant: string; sku: string | null; hsn: string | null; unit: string; quantity: string; unit_price: number; mrp: number | null;
+  rate: string; note: string | null; gross: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; cess: number; tax: number; total: number;
+};
+
+export type Invoice = {
+  number: string; date: string; supply_type: string; is_b2b: boolean;
+  seller: { name: string; legal_name: string | null; address: string | null; phone: string | null; email: string | null; gstin: string | null; state: string; logo: string | null };
+  buyer: { name: string; phone: string | null; address: string | null; gstin: string | null };
+  place_of_supply: string;
+  items: InvoiceItem[];
+  hsn_summary: { hsn: string; rate: string; taxable: number; cgst: number; sgst: number; igst: number; cess: number; tax: number }[];
+  totals: { gross: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; cess: number; tax: number; round_off: number; total: number };
+  item_count: number; quantity_total: string; savings: number; amount_in_words: string;
+  token: number | null; order_type: string | null; table: string | null;
+  payments: { method: string; amount: number }[]; change: number; cashier: string | null; cancelled: boolean;
+};
+
+export type SaleDetail = SaleRow & {
+  invoice: Invoice;
+  design: { template?: string; footer?: string | null; terms?: string | null; upi_id?: string | null; show_savings?: boolean; title?: string | null };
+  share_url: string;
+  kot: boolean;
+};
+
+export type Totals = { gross: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; cess: number; tax: number; round_off: number; total: number };
+
+export type Dashboard = {
+  today: { bills: number; total: number };
+  yesterday: number;
+  last7: { date: string; total: number }[];
+  recent: SaleRow[];
+  low_stock: { count: number; items: { id: number; name: string; variant: string; stock: string; unit: string; reorder: string }[] };
+  subscription: { status: string; plan: string | null; ends_at: string | null } | null;
+  price_ideas: number;
+  online_orders_new: number;
+  services?: { outstanding: number; overdue: number; renewals_30d: number };
+};
+
+export type Report = {
+  from: string; to: string;
+  kpi: { net_sales: number; bills: number; average_bill: number; items_sold: number; taxable: number; tax: number; discount: number; round_off: number;
+    gross_profit: number | null; cancelled_bills: number; cancelled_value: number };
+  daily: { date: string; label: string; total: number; bills: number }[];
+  hourly: { total: number; bills: number }[];
+  payments: { method: string; label?: string; amount: number; count?: number }[];
+  items: { name: string; category: string; qty: number; revenue: number; bills: number }[];
+  categories: { category: string; qty: number; revenue: number; items: number }[];
+};
+
+export type Customer = { phone: string; name: string; bills: number; spent: number; last_at: string | null };
+export type ClientRow = { id: number; name: string; contact: string | null; phone: string | null; email: string | null; gstin: string | null; services: number; due: number };
+
+export type Renewal = {
+  id: number; type: string; type_label: string; name: string; provider: string | null;
+  client: { id: number; name: string; phone: string | null; email: string | null } | null;
+  due: string; days: number; state: 'expired' | 'soon' | 'upcoming'; cycle: string; amount: number; invoiced: boolean; last_reminded_at: string | null;
+};
+
+export type ClientDetail = Omit<ClientRow, 'services' | 'due'> & { state_code: string | null; address: string | null; notes: string | null; services: Renewal[];
+  documents: { id: number; kind: string; number: string; status: string; date: string | null; due_date: string | null; total: number; due: number; link: string | null }[] };
+
+export type OnlineOrderRow = {
+  id: number; number: string; status: string; status_label: string; payment_status: string | null; payment_method: string | null;
+  customer: string | null; phone: string | null; total: number; items: number | null; placed_at: string | null; invoice: string | null;
+};
+export type OnlineOrderDetail = OnlineOrderRow & {
+  email: string | null; address: string | null; city: string | null; postcode: string | null; notes: string | null;
+  subtotal: number; discount: number; shipping: number; tax: number; carrier: string | null; tracking_number: string | null; next: string[];
+  items: { id: number; name: string; options: string | null; sku: string | null; quantity: string; price: number; total: number; linked: boolean }[];
+};
+
+export type PriceIdea = {
+  id: number; product: { id: number; name: string; image: string | null }; kind: 'lower' | 'raise'; my_price: number; suggested: number; text: string;
+  sellers: number; lowest: number | null; at: string | null; competitors: { store: string; price: number; in_stock: boolean }[];
+};

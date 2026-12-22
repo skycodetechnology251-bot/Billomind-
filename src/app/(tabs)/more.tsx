@@ -1,0 +1,49 @@
+import { router } from 'expo-router';
+import Constants from 'expo-constants';
+import React from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button, Glass, Row, Screen, Section, T } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+
+export default function More() {
+  const { boot, can, signOut, server } = useAuth();
+  const top = useSafeAreaInsets().top;
+  const f = boot?.features;
+  return (
+    <Screen>
+      <View style={{ paddingTop: top + 4 }} />
+      <T size={24} weight="800" style={{ marginBottom: 6 }}>More</T>
+      <Section title="Business">
+        <Glass padded={false} style={{ paddingHorizontal: 14 }}>
+          {can('sales.view') ? <Row icon="people-outline" title="Customers" subtitle={f?.it_services ? 'Shoppers and service clients with dues' : 'Who buys from you'} onPress={() => router.push('/customers')} /> : null}
+          {can('reports.view') ? <Row icon="stats-chart-outline" title="Reports" subtitle="Sales, GST, top items, payments" onPress={() => router.push('/reports')} /> : null}
+          {f?.it_services && can('sales.view') ? <Row icon="refresh-circle-outline" title="Renewals" subtitle="Domains, hosting, SSL due soon" onPress={() => router.push('/renewals')} /> : null}
+        </Glass>
+      </Section>
+      {f?.online_store ? (
+        <Section title="CrazyShoppe">
+          <Glass padded={false} style={{ paddingHorizontal: 14 }}>
+            {can('sales.view') ? <Row icon="bag-handle-outline" title="Online orders" subtitle="Pack, ship and track website orders" onPress={() => router.push('/online')} /> : null}
+            {can('products.manage') ? <Row icon="sparkles-outline" title="Price ideas" subtitle="Other sellers' prices for the same product" onPress={() => router.push('/price-ideas')} /> : null}
+          </Glass>
+        </Section>
+      ) : null}
+      <Section title="This phone">
+        <Glass padded={false} style={{ paddingHorizontal: 14 }}>
+          <Row icon="print-outline" title="Printer" subtitle="Bluetooth receipt printer, paper size, auto-print" onPress={() => router.push('/printer')} />
+        </Glass>
+      </Section>
+      <Section title="Account">
+        <Glass>
+          <T weight="700">{boot?.user.name}</T>
+          <T muted size={13}>{boot?.user.email}</T>
+          <T muted size={12} style={{ marginTop: 6 }}>{server} · BilloMind {boot?.server_version} · app {Constants.expoConfig?.version}</T>
+          <Button title="Sign out" kind="ghost" icon="log-out-outline" onPress={signOut} style={{ marginTop: 12 }} />
+        </Glass>
+      </Section>
+      <View style={{ height: 70 }} />
+    </Screen>
+  );
+}
