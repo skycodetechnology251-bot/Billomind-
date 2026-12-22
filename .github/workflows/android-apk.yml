@@ -1,0 +1,114 @@
+# Builds the BilloMind Android app on GitHub's machines (they have the Android SDK) and signs it.
+#
+# Signed release APK: add these repository secrets once (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64   the release keystore, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD its password
+#   ANDROID_KEY_ALIAS         the key alias (billomind)
+# Then run "Android APK" from the Actions tab (or push a tag like v1.0.1). The signed APK is attached to a
+# GitHub Release and kept as a build artifact. Without the secrets, the build still runs as a check and
+# makes a TEST APK signed with a throw-away debug key (not published).
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install
+        run: npm ci
+
+      - name: Check
+        run: npx tsc --noEmit && npm test
+
+      - name: Version
+        id: v
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          # Each build gets a higher versionCode, so a new APK installs over the old one.
+          node -e "const f='app.json',j=require('./'+f);j.expo.android.versionCode=Number(process.env.GITHUB_RUN_NUMBER)+100;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_OUTPUT"
+
+      - name: Generate native project
+        run: npx expo prebuild --platform android --no-install --clean
+        env:
+          CI: 1
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a 2>&1 | tee ../gradle.log
+
+      - name: Show build errors
+        if: failure()
+        run: |
+          msg=$(grep -E -B2 -A12 "What went wrong|error:|e: file|FAILURE" gradle.log | tail -n 60 | sed -e 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=Gradle build failed::${msg}"
+
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p out
+          if [ "$HAS_KEY" = "true" ]; then
+            echo "$KEYSTORE" | base64 -d > release.keystore
+            OUT=out/BilloMind-${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}.apk
+            "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+            "$BT/apksigner" sign --ks release.keystore --ks-key-alias "${ALIAS:-billomind}" --ks-pass env:KS_PASS --key-pass env:KS_PASS --out "$OUT" aligned.apk
+            rm -f release.keystore
+          else
+            OUT=out/BilloMind-${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}-TEST-debug-key.apk
+            cp "$APK" "$OUT"
+          fi
+          "$BT/apksigner" verify --print-certs "$OUT" | head -n 4
+          ls -la out
+          echo "::notice title=APK ready::$(basename "$OUT") ($(du -h "$OUT" | cut -f1))"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BilloMind-android-${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}
+          path: out/*.apk
+          retention-days: 30
+
+      - name: Publish release
+        if: env.HAS_KEY == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}
+          name: BilloMind Android ${{ steps.v.outputs.version }} (build ${{ steps.v.outputs.code }})
+          body: |
+            Signed APK for Android phones. Download the .apk below on the phone and open it
+            (allow "Install unknown apps" for your browser the first time).
+          files: out/*.apk
