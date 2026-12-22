@@ -1,7 +1,7 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 
 import BmPrinter, { type PrinterDevice } from '../../modules/bm-printer';
-import { kot, receipt } from './escpos';
+import { kot, labels, receipt, type LabelOptions } from './escpos';
 import { storage } from './storage';
 import type { SaleDetail } from './types';
 
@@ -65,6 +65,12 @@ export const printer = {
     const cfg = s ?? (await this.load());
     await this.send(cfg, receipt(sale, cfg.width, { upiId: cfg.upiQr ? sale.design?.upi_id : null, copy: opts.copy }).toBase64());
     if (cfg.kot && sale.kot) await this.send(cfg, kot(sale, cfg.width).toBase64());
+  },
+
+  async printLabels(p: { name: string; variant?: string; price: number; mrp: number | null; sku: string },
+    code: { kind: 'ean13' | 'code128'; text: string }, copies: number, opts: LabelOptions): Promise<void> {
+    const cfg = await this.load();
+    await this.send(cfg, labels(p, code, copies, cfg.width, opts).toBase64());
   },
 
   async testPage(s: PrinterSettings, shop: string): Promise<void> {

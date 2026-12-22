@@ -63,6 +63,23 @@ export class EscPos {
       .raw(GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30);
   }
 
+  /**
+   * Barcode printed by the printer itself (GS k): EAN-13, or Code 128 for any text.
+   * dots: printable width (384 for 58 mm, 576 for 80 mm) to pick a bar width that fits.
+   */
+  barcode(kind: 'ean13' | 'code128', text: string, dots = 384, height = 80): this {
+    const t = Array.from(ascii(text)).map((c) => c.charCodeAt(0));
+    const modules = kind === 'ean13' ? 95 : 11 * (t.length + 3) + 2;
+    const w = Math.max(1, Math.min(3, Math.floor((dots - 20) / modules)));
+    this.raw(GS, 0x68, Math.max(30, Math.min(height, 200))) // height
+      .raw(GS, 0x77, w)                                     // bar width
+      .raw(GS, 0x48, 0x02)                                   // digits below
+      .raw(GS, 0x66, 0x00);                                  // font A
+    if (kind === 'ean13') return this.raw(GS, 0x6b, 67, 13, ...t.slice(0, 13));
+    const data = [0x7b, 0x42, ...t];                         // "{B" = code set B
+    return this.raw(GS, 0x6b, 73, data.length, ...data);
+  }
+
   toBytes(): Uint8Array {
     return Uint8Array.from(this.bytes);
   }
@@ -207,4 +224,33 @@ export function base64(bytes: Uint8Array): string {
     out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (b === undefined ? '=' : B64[(n >> 6) & 63]) + (c === undefined ? '=' : B64[n & 63]);
   }
   return out;
+}
+
+export type LabelOptions = { price: boolean; mrp: boolean; shop: string | null };
+
+/** Product labels on a receipt printer: shop, name, price, barcode; one after another with a cut. */
+export function labels(
+  p: { name: string; variant?: string; price: number; mrp: number | null; sku: string },
+  code: { kind: 'ean13' | 'code128'; text: string },
+  copies: number,
+  width: 32 | 48 = 32,
+  opts: LabelOptions = { price: true, mrp: true, shop: null },
+): EscPos {
+  const e = new EscPos();
+  const dots = width === 48 ? 576 : 384;
+  for (let i = 0; i < Math.max(1, Math.min(copies, 200)); i++) {
+    e.align('center');
+    if (opts.shop) e.line(opts.shop.slice(0, width));
+    e.bold(true);
+    wrap(p.name + (p.variant ? ' (' + p.variant + ')' : ''), width).slice(0, 2).forEach((l) => e.line(l));
+    e.bold(false);
+    if (opts.price) {
+      e.bold(true).big(true).line('Rs.' + amount(p.price)).big(false).bold(false);
+      if (opts.mrp && p.mrp && p.mrp > p.price) e.line('MRP Rs.' + amount(p.mrp) + ' (incl. of all taxes)');
+    }
+    e.barcode(code.kind, code.text, dots, 70);
+    e.feed(1).line(code.text === p.sku ? '' : 'SKU ' + p.sku);
+    e.cut();
+  }
+  return e;
 }

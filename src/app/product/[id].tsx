@@ -1,9 +1,15 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import React, { useMemo, useState } from 'react';
+import { Image, Platform, ScrollView, Switch, View } from 'react-native';
 
-import { Badge, Button, Chip, ErrorNote, Field, Glass, Loading, Row, Screen, Section, T } from '@/components/ui';
+import { Barcode } from '@/components/Barcode';
+import { Badge, Button, Chip, ErrorNote, Field, Glass, IconButton, Loading, Row, Screen, Section, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { productBarcode } from '@/lib/barcode';
+import { labelHtml, type LabelSize } from '@/lib/labelHtml';
+import { printer } from '@/lib/printer';
 import { useAuth } from '@/lib/auth';
 import { dateTime, rupees } from '@/lib/money';
 import type { ProductDetail } from '@/lib/types';
@@ -24,6 +30,38 @@ export default function Product() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const p = data?.data;
+  const code = useMemo(() => (p && !p.is_style ? productBarcode(p) : null), [p]);
+  const [copies, setCopies] = useState(1);
+  const [withPrice, setWithPrice] = useState(true);
+  const [withShop, setWithShop] = useState(true);
+  const [labelBusy, setLabelBusy] = useState<string | null>(null);
+  const [labelMsg, setLabelMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const printLabels = async (how: 'bt' | LabelSize) => {
+    if (!p || !code) return;
+    setLabelBusy(how);
+    setLabelMsg(null);
+    const item = { name: p.name, variant: p.variant, price: p.price, mrp: p.mrp, sku: p.sku };
+    const opts = { price: withPrice, mrp: withPrice, shop: withShop ? boot?.business.name ?? null : null };
+    try {
+      if (how === 'bt') {
+        const cfg = await printer.load();
+        if (cfg.kind === 'none' || !printer.available()) throw new Error('Set up a Bluetooth printer under More → Printer, or use the PDF labels.');
+        await printer.printLabels(item, code, copies, opts);
+        setLabelMsg({ ok: true, text: `${copies} label(s) sent to the printer.` });
+      } else {
+        const html = labelHtml(item, code, copies, how, opts);
+        if (Platform.OS === 'web') { await Print.printAsync({ html }); return; }
+        const { uri } = await Print.printToFileAsync({ html, ...(how === 'single' ? { width: 142, height: 71 } : {}) });
+        if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Labels for ' + p.name });
+        else await Print.printAsync({ uri });
+      }
+    } catch (e) {
+      setLabelMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setLabelBusy(null);
+    }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -70,6 +108,40 @@ export default function Product() {
         </View>
         {p.low ? <View style={{ marginTop: 8 }}><Badge label={`Low: reorder at ${p.reorder_level}`} tone="warn" /></View> : null}
       </Glass>
+
+      {code ? (
+        <Section title="Barcode & labels">
+          <Glass>
+            <Barcode modules={code.modules} text={code.text} />
+            <T size={12} muted style={{ marginTop: 6 }}>
+              {code.kind === 'ean13' ? 'EAN-13 barcode number.' : p.barcode ? 'Code 128 (the barcode number is not EAN-13).' : 'No barcode number yet: the label uses the SKU (Code 128). Add one with Edit → Barcode.'}
+            </T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 6 }}>
+              <T style={{ flex: 1 }} weight="600">Copies</T>
+              <IconButton icon="remove-circle-outline" label="Fewer labels" onPress={() => setCopies(Math.max(1, copies - 1))} />
+              <T size={18} weight="800" style={{ minWidth: 34, textAlign: 'center' }}>{copies}</T>
+              <IconButton icon="add-circle-outline" label="More labels" onPress={() => setCopies(Math.min(200, copies + 1))} />
+              {p.stock !== null && parseFloat(p.stock) > 1 ? <Chip label={`= stock (${Math.min(200, Math.floor(parseFloat(p.stock)))})`} onPress={() => setCopies(Math.min(200, Math.floor(parseFloat(p.stock!))))} /> : null}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+              <T>Price and MRP on the label</T><Switch value={withPrice} onValueChange={setWithPrice} trackColor={{ true: colors.brand }} accessibilityLabel="Price on the label" />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+              <T>Shop name on the label</T><Switch value={withShop} onValueChange={setWithShop} trackColor={{ true: colors.brand }} accessibilityLabel="Shop name on the label" />
+            </View>
+            <View style={{ gap: 10, marginTop: 12 }}>
+              <Button title="Print on Bluetooth printer" icon="print-outline" busy={labelBusy === 'bt'} onPress={() => printLabels('bt')} />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button title="Labels 50×25" small kind="ghost" icon="pricetag-outline" style={{ flex: 1 }} busy={labelBusy === 'single'} onPress={() => printLabels('single')} />
+                <Button title="A4 sheet (3×8)" small kind="ghost" icon="grid-outline" style={{ flex: 1 }} busy={labelBusy === 'a4'} onPress={() => printLabels('a4')} />
+              </View>
+            </View>
+            {labelMsg ? <T weight="600" color={labelMsg.ok ? colors.good : colors.danger} style={{ marginTop: 8 }}>{labelMsg.text}</T> : null}
+          </Glass>
+        </Section>
+      ) : p.is_style && p.variants.length ? (
+        <T size={12} muted style={{ marginBottom: 4 }}>Each size has its own barcode: open a size below to see it and print its labels.</T>
+      ) : null}
 
       {p.variants.length ? (
         <Section title={`Sizes / colours (${p.variants.length})`}>

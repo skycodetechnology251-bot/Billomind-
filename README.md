@@ -13,6 +13,7 @@ BilloMind email and password and see only what their role allows.
 | Billing | Tap items or scan barcodes / CrazyShoppe QR labels, change quantities, discount, customer phone/GSTIN. GST and totals come from the server (same code as the website). Cash with change, UPI with an on-screen QR, card, split payments. Café: takeaway / dine-in / table. A retried checkout never makes two bills. |
 | Bills | Today / 7 days / all, search. Each bill: Bluetooth print, share PDF, phone print, WhatsApp link (customer opens it without signing in), cancel with a reason. |
 | Products & stock | List, search, low stock. Add / edit with camera or gallery photo and barcode scan (same rules as the website form). Stock in / out / count, per branch, with history. |
+| Barcodes & labels | Each product shows its barcode (EAN-13 for barcode numbers, Code 128 for SKUs, same as the website). Print labels with name, price, MRP and barcode: on the Bluetooth receipt printer, as 50 × 25 mm label PDF, or an A4 sticker sheet (3 × 8). |
 | Home | Today vs yesterday, last 7 days, low stock, recent bills, things that need attention. |
 | Customers | Shoppers from bills (by phone, with WhatsApp), service clients with dues; add a client. |
 | Reports | Today, yesterday, 7 / 30 days, this month: net sales, GST, profit, payments, top items, categories. |
