@@ -10,7 +10,8 @@ import { useAuth } from '@/lib/auth';
 import { paiseToInput } from '@/lib/money';
 import { KINDS, kindOf, kindsFor, type Kind } from '@/lib/productKinds';
 import { scanBus } from '@/lib/scanBus';
-import type { Bootstrap, ProductDetail } from '@/lib/types';
+import type { Bootstrap, ProductDetail, WebField, WebsiteOutcome } from '@/lib/types';
+import { appendForm, attributesPayload, effectiveCategory, formValues, missingRequired, variantsFor, type AttrValue } from '@/lib/webFields';
 
 type Form = {
   name: string; sku: string; barcode: string; category_id: number | null; unit: string; sale_price: string; mrp: string; cost_price: string;
@@ -18,6 +19,7 @@ type Form = {
   description: string; is_active: boolean;
   sizes: string[]; size_stock: Record<string, string>; color: string; fabric: string; pattern: string;
   online_publish: boolean; online_category_id: number | null;
+  attributes: Record<string, AttrValue>; min_order_qty: string; bulk: { min_qty: string; price: string }[]; bulk_touched: boolean;
 };
 
 /** Empty form with the defaults for this kind of item. */
@@ -28,13 +30,14 @@ function blank(k: Kind, boot: Bootstrap | null): Form {
     tax_rate_id: boot?.tax_rates.find((t) => t.rate === s.gst)?.id ?? boot?.tax_rates[0]?.id ?? null, price_includes_tax: true, hsn_sac: '',
     track_stock: s.trackStock, opening_stock: '', reorder_level: s.trackStock ? '5' : '0', description: '', is_active: true,
     sizes: [], size_stock: {}, color: '', fabric: '', pattern: '',
-    online_publish: false, online_category_id: boot?.product_form?.default_website_category ?? null,
+    online_publish: false, online_category_id: null,
+    attributes: {}, min_order_qty: '1', bulk: [], bulk_touched: false,
   };
 }
 
 /** Add or edit a product; the fields follow the kind of business (clothing, café, grocery, medicine, services…). */
 export default function EditProduct() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, warn, errs } = useLocalSearchParams<{ id?: string; warn?: string; errs?: string }>();
   const { boot, colors, can } = useAuth();
   const editing = !!id;
   const kinds = useMemo(() => kindsFor(boot?.business.types ?? []), [boot]);
@@ -50,6 +53,11 @@ export default function EditProduct() {
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
+  const [linkedCat, setLinkedCat] = useState<number | null>(null);
+  const [linked, setLinked] = useState(false);
+  // The website part of the last save, when CrazyShoppe needs something fixed (the product itself was saved).
+  const [webWarn, setWebWarn] = useState<string | null>(warn ?? null);
+  const [webErrs, setWebErrs] = useState<Record<string, string>>(() => { try { return errs ? JSON.parse(errs) : {}; } catch { return {}; } });
   const set = (patch: Partial<Form>) => setF((x) => ({ ...x, ...patch }));
 
   // Changing the kind of a new item resets the defaults that depend on it (GST, unit, stock).
@@ -69,8 +77,12 @@ export default function EditProduct() {
         mrp: paiseToInput(p.mrp), cost_price: paiseToInput(p.cost_price), tax_rate_id: p.tax_rate_id, price_includes_tax: p.price_includes_tax,
         hsn_sac: p.hsn_sac ?? '', track_stock: p.track_stock, opening_stock: '', reorder_level: p.reorder_level, description: p.description ?? '', is_active: p.active,
         sizes: p.size ? [p.size] : [], size_stock: {}, color: p.color ?? '', fabric: p.fabric ?? '', pattern: p.pattern ?? '',
-        online_publish: false, online_category_id: pf?.default_website_category ?? null,
+        online_publish: !!p.website?.linked || !!warn, online_category_id: null,
+        attributes: formValues(p.website?.attributes), min_order_qty: String(p.website?.min_order_qty ?? 1),
+        bulk: (p.website?.bulk_prices ?? []).map((t) => ({ min_qty: String(t.min_qty), price: paiseToInput(t.price) })), bulk_touched: false,
       });
+      setLinked(!!p.website?.linked);
+      setLinkedCat(p.website?.category_id ?? null);
       setCurrent(p.image);
     }).finally(() => setLoading(false));
   }, [editing, id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -92,7 +104,23 @@ export default function EditProduct() {
     if (!r.canceled && r.assets[0]) setPhoto(r.assets[0].uri);
   };
 
-  const style = !editing && f.sizes.length > 1;
+  const online = !!boot?.features.online_store && can('products.manage') && kind !== 'services';
+  // The website category in use and what it asks for, as on the website's product form.
+  const webCats = pf?.website_categories ?? [];
+  const webCat = effectiveCategory(webCats, f.online_category_id, f.category_id, linkedCat, pf?.default_website_category ?? null);
+  const webFields: WebField[] = webCat?.fields ?? [];
+  const variants = variantsFor(webCat, f.online_publish);
+  const showSizes = spec.sizes && variants.size;
+  const showColour = spec.colour && variants.colour;
+  const sizes = showSizes ? f.sizes : [];
+  const style = !editing && sizes.length > 1;
+  const missing = f.online_publish ? missingRequired(webFields, f.attributes) : [];
+  const setAttr = (k: string, v: AttrValue) => {
+    setF((x) => ({ ...x, attributes: { ...x.attributes, [k]: v } }));
+    if (webErrs[`attributes.${k}`]) setWebErrs(({ [`attributes.${k}`]: _gone, ...rest }) => rest);
+  };
+  const setBulk = (i: number, patch: Partial<{ min_qty: string; price: string }>) =>
+    setF((x) => ({ ...x, bulk_touched: true, bulk: x.bulk.map((t, j) => (j === i ? { ...t, ...patch } : t)) }));
 
   const save = async () => {
     setBusy(true);
@@ -103,27 +131,41 @@ export default function EditProduct() {
       description: f.description, price_includes_tax: f.price_includes_tax ? '1' : '0', track_stock: f.track_stock ? '1' : '0', is_active: f.is_active ? '1' : '0',
       ...(f.category_id ? { category_id: String(f.category_id) } : {}), ...(f.tax_rate_id ? { tax_rate_id: String(f.tax_rate_id) } : {}),
       ...(!editing && f.track_stock && !style && f.opening_stock ? { opening_stock: f.opening_stock } : {}),
-      ...(spec.sizes && f.sizes.length ? { sizes: f.sizes } : {}),
-      ...(style ? { size_stock: Object.fromEntries(Object.entries(f.size_stock).filter(([k, v]) => f.sizes.includes(k) && v)) } : {}),
-      ...(spec.colour && f.color.trim() ? { color: f.color.trim() } : {}),
+      ...(showSizes && sizes.length ? { sizes } : {}),
+      ...(style ? { size_stock: Object.fromEntries(Object.entries(f.size_stock).filter(([k, v]) => sizes.includes(k) && v)) } : {}),
+      ...(showColour && f.color.trim() ? { color: f.color.trim() } : {}),
       ...(spec.fabric && f.fabric.trim() ? { fabric: f.fabric.trim() } : {}),
       ...(spec.pattern && f.pattern ? { pattern: f.pattern } : {}),
       ...(f.online_publish ? { online_publish: '1', ...(f.online_category_id ? { online_category_id: String(f.online_category_id) } : {}) } : {}),
+      // The category's product details, kept on the product even when not publishing yet (like the website form).
+      ...(online && webCat && webFields.length ? { attributes_category: String(webCat.id), attributes: attributesPayload(webFields, f.attributes) } : {}),
     };
+    const bulk = online && f.online_publish && (f.bulk_touched || f.min_order_qty !== '1')
+      ? { bulk_present: '1', min_order_qty: f.min_order_qty || '1', bulk_prices: f.bulk.filter((t) => t.min_qty || t.price) } : {};
     try {
-      let body: FormData | typeof fields = fields;
+      const all: Record<string, unknown> = { ...fields, ...bulk };
+      let body: FormData | Record<string, unknown> = all;
       if (photo) {
         const fd = new FormData();
-        for (const [k, v] of Object.entries(fields)) {
-          if (Array.isArray(v)) v.forEach((x) => fd.append(k + '[]', x));
-          else if (typeof v === 'object') Object.entries(v).forEach(([sk, sv]) => fd.append(`${k}[${encodeURIComponent(sk)}]`, sv));
-          else fd.append(k, v);
-        }
+        for (const [k, v] of Object.entries(all)) appendForm(fd, k, v);
         if (Platform.OS === 'web') fd.append('image', await (await fetch(photo)).blob(), 'photo.jpg');
         else fd.append('image', photoPart(photo) as unknown as Blob);
         body = fd;
       }
-      const r = await api.post<{ data: ProductDetail }>(editing ? `/mobile/products/${id}` : '/mobile/products', body);
+      const r = await api.post<{ data: ProductDetail; website?: WebsiteOutcome }>(editing ? `/mobile/products/${id}` : '/mobile/products', body);
+      if (r.website && !r.website.ok) {
+        // Saved here, not yet on CrazyShoppe: stay on the form (now editing the saved product) with the fields to fix marked.
+        if (editing) {
+          setWebWarn(r.website.message);
+          setWebErrs(r.website.errors ?? {});
+          setLinked(!!r.data.website?.linked);
+          setPhoto(null);
+          setCurrent(r.data.image);
+        } else {
+          router.replace({ pathname: '/product/edit', params: { id: String(r.data.id), warn: r.website.message ?? '', errs: JSON.stringify(r.website.errors ?? {}) } });
+        }
+        return;
+      }
       router.replace({ pathname: '/product/[id]', params: { id: r.data.id } });
     } catch (e) {
       setErr(e instanceof ApiError ? e : new ApiError(String(e), 0));
@@ -136,7 +178,6 @@ export default function EditProduct() {
   const shown = photo ?? current;
   const units = Array.from(new Set([...spec.units, f.unit])).filter((u) => boot?.units[u]);
   const otherUnits = Object.keys(boot?.units ?? {}).filter((u) => !units.includes(u));
-  const online = !!boot?.features.online_store && can('products.manage') && kind !== 'services';
 
   return (
     <Screen>
@@ -183,7 +224,7 @@ export default function EditProduct() {
         <Field label={spec.hsnLabel} value={f.hsn_sac} onChangeText={(v) => set({ hsn_sac: v.replace(/\D/g, '') })} keyboardType="number-pad" maxLength={8} error={err?.field('hsn_sac')} />
       </Glass>
 
-      {spec.sizes ? (
+      {showSizes ? (
         <Section title={editing ? 'Size' : 'Sizes'}>
           <Glass>
             {(pf?.size_groups ?? []).map((g) => (
@@ -197,9 +238,9 @@ export default function EditProduct() {
             {err?.field('sizes') ? <T color={colors.danger}>{err.field('sizes')}</T> : null}
             {style ? (
               <View style={{ marginTop: 6 }}>
-                <T size={13} weight="600" style={{ marginBottom: 6 }}>Opening stock per size ({f.sizes.length} sizes = one style)</T>
+                <T size={13} weight="600" style={{ marginBottom: 6 }}>Opening stock per size ({sizes.length} sizes = one style)</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {f.sizes.map((sz) => (
+                  {sizes.map((sz) => (
                     <View key={sz} style={{ width: 86 }}>
                       <Field label={sz} value={f.size_stock[sz] ?? ''} keyboardType="number-pad" placeholder="0"
                         onChangeText={(v) => set({ size_stock: { ...f.size_stock, [sz]: v.replace(/[^0-9.]/g, '') } })} />
@@ -212,9 +253,10 @@ export default function EditProduct() {
         </Section>
       ) : null}
 
-      {spec.colour || spec.fabric || spec.pattern ? (
+      {spec.sizes && !showSizes ? <T size={12} muted style={{ marginBottom: 10, marginHorizontal: 4 }}>{webCat?.name} on CrazyShoppe takes no sizes, so this is one item.</T> : null}
+      {showColour || spec.fabric || spec.pattern ? (
         <Glass>
-          {spec.colour ? (
+          {showColour ? (
             <>
               <Field label="Colour" value={f.color} onChangeText={(v) => set({ color: v })} placeholder="Read from the photo, or type" maxLength={30} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: -4, marginBottom: 6 }}>
@@ -275,23 +317,60 @@ export default function EditProduct() {
       </Glass>
 
       {online ? (
-        <Glass>
-          <Toggle label="Also put on CrazyShoppe" value={f.online_publish} onChange={(v) => set({ online_publish: v })} />
-          {f.online_publish && pf?.website_categories.length ? (
-            <>
-              <T size={13} weight="600" style={{ marginBottom: 6 }}>Website category</T>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                {pf.website_categories.map((c) => <Chip key={c.id} label={c.name} active={f.online_category_id === c.id} onPress={() => set({ online_category_id: c.id })} />)}
-              </View>
-            </>
+        <Section title="CrazyShoppe">
+          <Glass>
+            <Toggle label={linked ? 'Keep on CrazyShoppe (update it)' : 'Also put on CrazyShoppe'} value={f.online_publish} onChange={(v) => set({ online_publish: v })} />
+            {webWarn ? <T color={colors.danger} weight="600" style={{ marginBottom: 10 }}>{webWarn}</T> : null}
+            {webCats.length ? (
+              <>
+                <T size={13} weight="600" style={{ marginBottom: 6 }}>Website category</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                  {webCats.map((c) => <Chip key={c.id} label={(c.parent_id ? '› ' : '') + c.name} active={webCat?.id === c.id} onPress={() => set({ online_category_id: c.id })} />)}
+                </View>
+                {!f.online_category_id && webCat ? <T size={12} muted style={{ marginBottom: 8 }}>{linked ? 'Kept as it is on the website.' : 'Picked from your category or the default; tap another to change.'}</T> : null}
+                {f.online_publish && webCat?.variant_options && webCat.variant_options !== 'size_color' && (spec.sizes || spec.colour) ? (
+                  <T size={12} muted style={{ marginBottom: 8 }}>{{ size: 'This website category takes sizes only (no colours).', color: 'This website category takes colours only (no sizes).', none: 'This website category takes no sizes or colours.' }[webCat.variant_options]}</T>
+                ) : null}
+              </>
+            ) : null}
+          </Glass>
+
+          {webCat && webFields.length ? (
+            <Glass>
+              <T size={14} weight="700" style={{ marginBottom: 8 }}>Product details for {'"'}{webCat.name}{'"'}</T>
+              {webFields.map((wf) => <WebFieldInput key={wf.key} field={wf} value={f.attributes[wf.key]} onChange={(v) => setAttr(wf.key, v)}
+                error={webErrs[`attributes.${wf.key}`] ?? err?.field(`attributes.${wf.key}`) ?? undefined} required={f.online_publish && wf.required} />)}
+              {missing.length ? <T size={12} color={colors.danger}>Needed for the website: {missing.join(', ')}.</T> : null}
+            </Glass>
           ) : null}
-          {f.online_publish ? <T size={12} muted>Customers see your price plus CrazyShoppe{"'"}s share of the commission. Stock keeps in step every 5 minutes.</T> : null}
-        </Glass>
+
+          {f.online_publish ? (
+            <Glass>
+              <T size={14} weight="700" style={{ marginBottom: 4 }}>Bulk selling</T>
+              <T size={12} muted style={{ marginBottom: 8 }}>Optional: a minimum order and lower prices for bigger quantities, as on the website.</T>
+              <Field label="Minimum order quantity" value={f.min_order_qty} keyboardType="number-pad" onChangeText={(v) => set({ min_order_qty: v.replace(/\D/g, ''), bulk_touched: true })}
+                error={webErrs.min_order_qty ?? err?.field('min_order_qty') ?? undefined} />
+              {f.bulk.map((t, i) => (
+                <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+                  <View style={{ flex: 1 }}><Field label="From quantity" value={t.min_qty} keyboardType="number-pad" placeholder="10" onChangeText={(v) => setBulk(i, { min_qty: v.replace(/\D/g, '') })}
+                    error={webErrs[`bulk_prices.${i}.min_qty`]} /></View>
+                  <View style={{ flex: 1 }}><Field label="Price each (₹)" value={t.price} keyboardType="decimal-pad" onChangeText={(v) => setBulk(i, { price: v })}
+                    error={webErrs[`bulk_prices.${i}.price`]} /></View>
+                  <Pressable accessibilityLabel="Remove this price" onPress={() => setF((x) => ({ ...x, bulk_touched: true, bulk: x.bulk.filter((_, j) => j !== i) }))}
+                    style={{ marginBottom: 14, padding: 8 }}><Ionicons name="trash-outline" size={20} color={colors.danger} /></Pressable>
+                </View>
+              ))}
+              {webErrs.bulk_prices ? <T size={12} color={colors.danger} style={{ marginBottom: 6 }}>{webErrs.bulk_prices}</T> : null}
+              {f.bulk.length < 10 ? <Button title="Add a bulk price" icon="add" small kind="ghost" onPress={() => setF((x) => ({ ...x, bulk_touched: true, bulk: [...x.bulk, { min_qty: '', price: '' }] }))} /> : null}
+              <T size={12} muted style={{ marginTop: 8 }}>Customers see your price plus CrazyShoppe{"'"}s share of the commission. Stock keeps in step every 5 minutes.</T>
+            </Glass>
+          ) : null}
+        </Section>
       ) : null}
 
       {err && Object.keys(err.errors).length === 0 ? <T color={colors.danger} weight="600" style={{ marginBottom: 10 }}>{err.message}</T> : null}
       {err && Object.keys(err.errors).length > 0 ? <T color={colors.danger} style={{ marginBottom: 10 }}>Please fix the marked fields.</T> : null}
-      <Button title={editing ? 'Save changes' : style ? `Add style (${f.sizes.length} sizes)` : `Add ${spec.label.toLowerCase()}`} icon="checkmark" onPress={save} busy={busy}
+      <Button title={editing ? 'Save changes' : style ? `Add style (${sizes.length} sizes)` : `Add ${spec.label.toLowerCase()}`} icon="checkmark" onPress={save} busy={busy}
         disabled={!f.name || !f.sale_price} />
     </Screen>
   );
@@ -304,5 +383,35 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
       <T style={{ flex: 1 }}>{label}</T>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand }} accessibilityLabel={label} />
     </View>
+  );
+}
+
+/** One product detail asked for by the website category: text, number (with unit), a choice, or yes/no. */
+function WebFieldInput({ field, value, onChange, error, required }: { field: WebField; value: AttrValue | undefined; onChange: (v: AttrValue) => void; error?: string; required: boolean }) {
+  const { colors } = useAuth();
+  const label = field.label + (field.unit ? ` (${field.unit})` : '') + (required ? ' *' : '');
+  if (field.type === 'yesno') {
+    const on = value === true || value === '1' || value === 'true';
+    return (
+      <View>
+        <Toggle label={label} value={on} onChange={onChange} />
+        {error ? <T size={12} color={colors.danger} style={{ marginTop: -8, marginBottom: 8 }}>{error}</T> : null}
+      </View>
+    );
+  }
+  if (field.type === 'select') {
+    return (
+      <View style={{ marginBottom: 8 }}>
+        <T size={13} weight="600" style={{ marginBottom: 6 }}>{label}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {field.options.map((o) => <Chip key={o} label={o} active={value === o} onPress={() => onChange(value === o ? '' : o)} />)}
+        </View>
+        {error ? <T size={12} color={colors.danger}>{error}</T> : null}
+      </View>
+    );
+  }
+  return (
+    <Field label={label} value={typeof value === 'string' ? value : ''} onChangeText={(v) => onChange(field.type === 'number' ? v.replace(/[^0-9.\-]/g, '') : v)}
+      keyboardType={field.type === 'number' ? 'decimal-pad' : 'default'} maxLength={500} error={error} />
   );
 }

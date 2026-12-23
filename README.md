@@ -3,7 +3,7 @@
 React Native (Expo SDK 58) app for **BilloMind AI POS**: GST billing, products and stock, customers, reports,
 CrazyShoppe online orders and price ideas, and client renewals, on Android and iPhone.
 
-It talks to your BilloMind website (version **1.13.2 or later**) through its mobile API. Staff sign in with their
+It talks to your BilloMind website (version **1.13.3 or later**) through its mobile API. Staff sign in with their
 BilloMind email and password and see only what their role allows.
 
 ## What it does

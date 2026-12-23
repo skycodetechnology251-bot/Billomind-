@@ -25,7 +25,7 @@ export type Bootstrap = {
     default_sizes: string[];
     patterns: Record<string, string>;
     colours: string[];
-    website_categories: { id: number; name: string; parent_id: number | null }[];
+    website_categories: WebsiteCategory[];
     default_website_category: number | null;
   };
 };
@@ -35,10 +35,24 @@ export type ProductRow = {
   is_style: boolean; parent_id: number | null; category: string | null; stock: string | null; low: boolean; image: string | null; active: boolean;
 };
 
+/** A product detail the website category asks for (e.g. Brand, Warranty). */
+export type WebField = { key: string; label: string; type: 'text' | 'number' | 'select' | 'yesno'; options: string[]; unit: string | null; required: boolean };
+export type WebsiteCategory = {
+  id: number; name: string; parent_id: number | null; category_id?: number | null;
+  variant_options?: 'size_color' | 'size' | 'color' | 'none'; fields?: WebField[];
+};
+export type WebsiteInfo = {
+  linked: boolean; slug: string | null; category_id: number | null; attributes: Record<string, string | number | boolean>;
+  min_order_qty: number; bulk_prices: { min_qty: number; price: number }[]; error: string | null;
+};
+/** How the CrazyShoppe part of a product save went (the product itself is always saved). */
+export type WebsiteOutcome = { ok: boolean; message: string | null; errors: Record<string, string> };
+
 export type ProductDetail = ProductRow & {
   description: string | null; hsn_sac: string | null; category_id: number | null; tax_rate_id: number | null; tax_rate: number | null;
   price_includes_tax: boolean; cost_price: number | null; reorder_level: string; track_stock: boolean; size: string | null; color: string | null;
   fabric?: string | null; pattern?: string | null;
+  website?: WebsiteInfo | null;
   photos: { id: number; url: string; on_website: boolean }[];
   stock_by_branch: { branch_id: number; branch: string | null; quantity: string }[];
   variants: ProductRow[];
