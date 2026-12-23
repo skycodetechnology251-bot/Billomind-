@@ -6,7 +6,8 @@
 #   ANDROID_KEY_ALIAS         the key alias (billomind)
 # Then run "Android APK" from the Actions tab (or push a tag like v1.0.1). The signed APK is attached to a
 # GitHub Release and kept as a build artifact. Without the secrets, the build still runs as a check and
-# makes a TEST APK signed with a throw-away debug key (not published).
+# makes a TEST APK signed with a throw-away debug key, and keeps it with apksigner.jar in a private draft
+# release (to-sign-N) so it can be signed with the release key elsewhere.
 name: Android APK
 
 on:
@@ -90,7 +91,9 @@ jobs:
             rm -f release.keystore
           else
             OUT=out/BilloMind-${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}-TEST-debug-key.apk
-            cp "$APK" "$OUT"
+            "$BT/zipalign" -f -p 4 "$APK" "$OUT"
+            # For signing elsewhere with the owner's key: the APK plus Android's own signing tool (Apache 2.0).
+            mkdir -p tosign && cp "$OUT" tosign/BilloMind-${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}-to-sign.apk && cp "$BT/lib/apksigner.jar" tosign/
           fi
           "$BT/apksigner" verify --print-certs "$OUT" | head -n 4
           ls -la out
@@ -101,6 +104,15 @@ jobs:
           name: BilloMind-android-${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}
           path: out/*.apk
           retention-days: 30
+
+      - name: Keep the APK to sign (private draft release)
+        if: env.HAS_KEY != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=to-sign-${{ steps.v.outputs.code }}
+          gh release create "$TAG" tosign/* --draft --target "$GITHUB_SHA" --title "BilloMind Android build ${{ steps.v.outputs.code }} (to sign)" \
+            --notes "Not for install: draft holding the APK to be signed with the release key."
 
       - name: Publish release
         if: env.HAS_KEY == 'true'
