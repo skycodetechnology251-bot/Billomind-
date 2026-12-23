@@ -1,4 +1,5 @@
 /** Talks to the BilloMind website's mobile API (/api/v1/...) with the saved token. */
+import Constants from 'expo-constants';
 
 export class ApiError extends Error {
   status: number;
@@ -31,6 +32,9 @@ export function normaliseServer(input: string): string {
   return s.replace(/\/(login|dashboard|api.*)$/i, '');
 }
 
+/** The BilloMind website this app works with: fixed in the app (app.json extra.server); EXPO_PUBLIC_SERVER overrides it for testing builds. */
+export const SERVER = normaliseServer(process.env.EXPO_PUBLIC_SERVER || (Constants.expoConfig?.extra?.server as string | undefined) || 'https://billing.crazyshoppe.com');
+
 export type Query = Record<string, string | number | boolean | null | undefined>;
 
 function url(path: string, query?: Query): string {
@@ -51,19 +55,30 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
+  // A slow or dead network gives up instead of spinning for ever (photos get longer).
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), body instanceof FormData ? 90_000 : 25_000);
   let res: Response;
+  let text: string;
   try {
-    res = await fetch(url(path, query), { method, headers, body: payload });
+    res = await fetch(url(path, query), { method, headers, body: payload, signal: ctl.signal });
+    text = await res.text();
   } catch {
-    throw new ApiError('Cannot reach ' + (session.server || 'the server') + '. Check the internet connection.', 0);
+    throw new ApiError(ctl.signal.aborted ? 'BilloMind is taking too long to answer. Check the internet connection and try again.'
+      : 'Cannot reach BilloMind. Check the internet connection.', 0);
+  } finally {
+    clearTimeout(timer);
   }
-  const text = await res.text();
   let json: any = null;
   try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
   if (!res.ok) {
     if (res.status === 401 && session.token) onUnauthorized?.();
     const message = json?.message || (res.status === 403 ? 'You do not have permission for this.' : res.status === 404 ? 'Not found.' : `Server error (${res.status}).`);
     throw new ApiError(message, res.status, json?.errors ?? {});
+  }
+  if (text && json === null) {
+    // An HTML page instead of data: usually a website that has not been updated for the app yet.
+    throw new ApiError('BilloMind sent an unexpected answer. The website may need its latest update for the app.', 502);
   }
   return json as T;
 }

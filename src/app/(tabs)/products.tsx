@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { FlatList, Image, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +14,14 @@ export default function Products() {
   const { colors, can } = useAuth();
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
-  const [low, setLow] = useState(false);
+  const params = useLocalSearchParams<{ low?: string }>();
+  const [low, setLow] = useState(params.low === '1');
+  // Opened again from Home's "See all" while already open: follow the new link.
+  const [lastParam, setLastParam] = useState(params.low);
+  if (params.low !== lastParam) {
+    setLastParam(params.low);
+    if (params.low === '1') setLow(true);
+  }
   const { data, error, loading, reload } = useApi<Page<ProductRow>>('/mobile/products', { q, low: low ? 1 : undefined, per_page: 100 });
 
   return (

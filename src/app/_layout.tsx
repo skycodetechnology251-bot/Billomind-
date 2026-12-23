@@ -4,7 +4,7 @@ import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Backdrop } from '@/components/ui';
+import { Backdrop, Button, T } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
 import { OrderAlertsProvider } from '@/lib/orderAlerts';
@@ -24,8 +24,20 @@ export default function RootLayout() {
 }
 
 function Navigator() {
-  const { ready, token, boot, colors } = useAuth();
-  if (!ready || (token && !boot)) {
+  const { ready, token, boot, colors, error, reload, signOut } = useAuth();
+  if (ready && token && !boot) {
+    // Signed in, but the shop could not be loaded (offline, or the website is being updated): say so, never spin for ever.
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 }}>
+        <Backdrop />
+        <T size={18} weight="700" style={{ textAlign: 'center' }}>Could not open your shop</T>
+        <T muted style={{ textAlign: 'center' }}>{error ?? 'Please try again.'}</T>
+        <Button title="Try again" icon="refresh" onPress={() => { reload().catch(() => undefined); }} style={{ alignSelf: 'stretch' }} />
+        <Button title="Sign out" icon="log-out-outline" kind="ghost" onPress={signOut} style={{ alignSelf: 'stretch' }} />
+      </View>
+    );
+  }
+  if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Backdrop />

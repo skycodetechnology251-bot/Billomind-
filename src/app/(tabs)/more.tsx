@@ -8,7 +8,7 @@ import { Button, Glass, Row, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
 export default function More() {
-  const { boot, can, signOut, server } = useAuth();
+  const { boot, can, signOut } = useAuth();
   const top = useSafeAreaInsets().top;
   const f = boot?.features;
   return (
@@ -39,7 +39,7 @@ export default function More() {
         <Glass>
           <T weight="700">{boot?.user.name}</T>
           <T muted size={13}>{boot?.user.email}</T>
-          <T muted size={12} style={{ marginTop: 6 }}>{server} · BilloMind {boot?.server_version} · app {Constants.expoConfig?.version}</T>
+          <T muted size={12} style={{ marginTop: 6 }}>BilloMind {boot?.server_version} · app {Constants.expoConfig?.version}</T>
           <Button title="Sign out" kind="ghost" icon="log-out-outline" onPress={signOut} style={{ marginTop: 12 }} />
         </Glass>
       </Section>

@@ -100,6 +100,9 @@ export type Dashboard = {
   recent: SaleRow[];
   low_stock: { count: number; items: { id: number; name: string; variant: string; stock: string; unit: string; reorder: string }[] };
   subscription: { status: string; plan: string | null; ends_at: string | null } | null;
+  month?: { bills: number; total: number };
+  top_today?: { name: string; qty: string; unit: string; revenue: number }[];
+  payments_today?: { method: string; amount: number }[];
   price_ideas: number;
   online_orders_new: number;
   services?: { outstanding: number; overdue: number; renewals_30d: number };

@@ -70,6 +70,9 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "server": "https://billing.crazyshoppe.com"
     }
   }
 }

@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { api, ApiError, configureApi, normaliseServer } from './api';
+import { api, ApiError, configureApi, SERVER } from './api';
 import { storage } from './storage';
 import { DEFAULT_THEME, palette, useDark, type Palette } from './theme';
 import type { Bootstrap, Permission } from './types';
@@ -13,7 +13,7 @@ type AuthState = {
   token: string | null;
   boot: Bootstrap | null;
   error: string | null;
-  signIn: (server: string, email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
   can: (p: Permission) => boolean;
@@ -25,7 +25,7 @@ const KEY = 'billomind.session';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [server, setServer] = useState('');
+  const server = SERVER;
   const [token, setToken] = useState<string | null>(null);
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +34,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clear = useCallback(async () => {
     setToken(null);
     setBoot(null);
+    setError(null);
     configureApi({ server, token: null });
-    const saved = await storage.getJson(KEY, { server: '', token: null as string | null });
-    await storage.setJson(KEY, { server: saved.server, token: null });
+    await storage.setJson(KEY, { server, token: null });
   }, [server]);
 
   const load = useCallback(async () => {
@@ -48,10 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       const saved = await storage.getJson(KEY, { server: '', token: null as string | null });
-      setServer(saved.server);
-      configureApi({ server: saved.server, token: saved.token }, () => { setToken(null); setBoot(null); });
-      if (saved.token) {
-        setToken(saved.token);
+      // A sign-in made against another address (older app versions let you type it) is not used.
+      const token = saved.server === server ? saved.token : null;
+      configureApi({ server, token }, () => { setToken(null); setBoot(null); });
+      if (token) {
+        setToken(token);
         // Show the last known business straight away; refresh behind it.
         const cached = await storage.getJson<Bootstrap | null>('billomind.boot', null);
         if (cached && (cached as Bootstrap).business) setBoot(cached);
@@ -62,21 +63,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setReady(true);
     })();
-  }, [load]);
+  }, [load, server]);
 
-  const signIn = useCallback(async (serverInput: string, email: string, password: string) => {
-    const s = normaliseServer(serverInput);
-    if (!s) throw new ApiError('Enter your BilloMind website address.', 422, { server: ['Enter your BilloMind website address.'] });
+  const signIn = useCallback(async (email: string, password: string) => {
+    const s = server;
     configureApi({ server: s, token: null });
     const device = [Constants.deviceName, Platform.OS === 'ios' ? 'iPhone' : Platform.OS === 'android' ? 'Android' : 'Browser'].filter(Boolean).join(' · ');
     const res = await api.post<{ token: string }>('/auth/token', { email: email.trim(), password, device_name: ('BilloMind app · ' + device).slice(0, 100) });
     configureApi({ server: s, token: res.token }, () => { setToken(null); setBoot(null); });
+    // Signed in only once the shop's details have loaded; otherwise the error shows on the sign-in screen.
+    let b: Bootstrap;
+    try {
+      b = await api.get<Bootstrap>('/mobile/bootstrap');
+    } catch (e) {
+      try { await api.del('/auth/token'); } catch { /* best effort */ }
+      configureApi({ server: s, token: null });
+      if (e instanceof ApiError && e.status === 404) {
+        throw new ApiError('Your password is right, but the BilloMind website needs its latest update before the app can open your shop. Ask your administrator to install it.', 404);
+      }
+      throw e;
+    }
     await storage.setJson(KEY, { server: s, token: res.token });
-    setServer(s);
-    setToken(res.token);
+    await storage.setJson('billomind.boot', b);
     setError(null);
-    await load();
-  }, [load]);
+    setBoot(b);
+    setToken(res.token);
+  }, [server]);
 
   const signOut = useCallback(async () => {
     try { await api.del('/auth/token'); } catch { /* offline: forget it here anyway */ }
@@ -84,12 +96,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await clear();
   }, [clear]);
 
+  // Retry after the app could not load the shop at start.
+  const reload = useCallback(async () => {
+    try { await load(); setError(null); } catch (e) {
+      if (e instanceof ApiError && e.status === 401) { setToken(null); setBoot(null); }
+      setError(e instanceof Error ? e.message : String(e));
+      throw e;
+    }
+  }, [load]);
+
   const value = useMemo<AuthState>(() => ({
     ready, server, token, boot, error, signIn, signOut,
-    reload: load,
+    reload,
     can: (p) => !!boot?.user.permissions.includes(p),
     colors: palette(boot?.business.theme ?? DEFAULT_THEME, dark),
-  }), [ready, server, token, boot, error, signIn, signOut, load, dark]);
+  }), [ready, server, token, boot, error, signIn, signOut, reload, dark]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

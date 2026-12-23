@@ -8,8 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { storage } from '@/lib/storage';
 
 export default function Login() {
-  const { signIn, server: savedServer, colors } = useAuth();
-  const [server, setServer] = useState(savedServer || 'billing.crazyshoppe.com');
+  const { signIn, colors } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,7 +22,7 @@ export default function Login() {
     setBusy(true);
     setErr(null);
     try {
-      await signIn(server, email, password);
+      await signIn(email, password);
       await storage.set('billomind.lastEmail', email.trim());
     } catch (e) {
       setErr(e instanceof ApiError ? e : new ApiError(String(e), 0));
@@ -43,16 +42,14 @@ export default function Login() {
           <T muted>Billing, stock and GST on your phone</T>
         </View>
         <Glass strong>
-          <Field label="BilloMind website" value={server} onChangeText={setServer} autoCapitalize="none" autoCorrect={false} keyboardType="url"
-            placeholder="billing.yourshop.com" error={err?.field('server')} hint="The address you open BilloMind with in the browser." />
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
             textContentType="username" placeholder="you@shop.com" error={err?.field('email')} />
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password"
             onSubmitEditing={submit} returnKeyType="go" error={err?.field('password')} />
-          {err && !err.field('email') && !err.field('server') && !err.field('password') ? <T color={colors.danger} style={{ marginBottom: 10 }}>{err.message}</T> : null}
-          <Button title="Sign in" icon="log-in-outline" onPress={submit} busy={busy} disabled={!email || !password || !server} />
+          {err && !err.field('email') && !err.field('password') ? <T color={colors.danger} style={{ marginBottom: 10 }}>{err.message}</T> : null}
+          <Button title="Sign in" icon="log-in-outline" onPress={submit} busy={busy} disabled={!email || !password} />
         </Glass>
-        <T muted size={12} style={{ textAlign: 'center', marginTop: 8 }}>Use the same email and password as the BilloMind website. Staff see only what their role allows.</T>
+        <T muted size={12} style={{ textAlign: 'center', marginTop: 8 }}>Use your BilloMind email and password. Staff see only what their role allows.</T>
       </KeyboardAvoidingView>
     </Screen>
   );
