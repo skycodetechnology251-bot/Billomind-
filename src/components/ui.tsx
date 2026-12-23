@@ -3,7 +3,7 @@ import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -230,6 +230,24 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
       <T color={c.danger} weight="600">{message}</T>
       {onRetry ? <Button title="Try again" kind="ghost" small onPress={onRetry} style={{ marginTop: 10, alignSelf: 'flex-start' }} /> : null}
     </Glass>
+  );
+}
+
+/** The web build's switch takes its knob colour from a web-only prop. */
+export const WEB_SWITCH = { activeThumbColor: '#ffffff' } as object;
+
+/** An on/off switch in the shop's colour, with a label (and an optional line under it). */
+export function Toggle({ label, value, onChange, hint, disabled }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string; disabled?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12, opacity: disabled ? 0.5 : 1 }}>
+      <View style={{ flex: 1 }}>
+        <T>{label}</T>
+        {hint ? <T size={12} muted style={{ marginTop: 2 }}>{hint}</T> : null}
+      </View>
+      <Switch value={value} onValueChange={onChange} disabled={disabled} accessibilityLabel={label}
+        trackColor={{ true: c.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" />
+    </View>
   );
 }
 

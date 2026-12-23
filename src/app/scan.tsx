@@ -17,6 +17,7 @@ import type { ProductRow } from '@/lib/types';
 /**
  * Barcode / QR scanner. mode=bill: each scan adds the item to the bill (keeps scanning).
  * mode=field: returns the code to the screen that opened it.
+ * mode=add: adding a product: one already in BilloMind opens; a new code opens the add form with it filled in.
  */
 export default function Scan() {
   const { mode = 'bill' } = useLocalSearchParams<{ mode?: string }>();
@@ -35,11 +36,29 @@ export default function Scan() {
     if (busy.current || (recent.current.code === data && now - recent.current.at < 1500)) return;
     recent.current = { code: data, at: now };
     if (mode === 'field') {
-      scanBus.emit(data);
+      scanBus.emit(cleanBarcode(data));
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
       return;
     }
     busy.current = true;
+    if (mode === 'add') {
+      const code = cleanBarcode(data);
+      try {
+        const r = await api.get<{ data: ProductRow }>('/mobile/products/lookup', { code: data });
+        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        router.replace({ pathname: '/product/[id]', params: { id: String(r.data.id), note: `Already in BilloMind with barcode ${code}.` } });
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) {
+          if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          router.replace({ pathname: '/product/edit', params: { barcode: code } });
+        } else {
+          setLast({ ok: false, text: String((e as Error).message) });
+          busy.current = false;
+        }
+      }
+      return;
+    }
     try {
       const r = await api.get<{ data: ProductRow }>('/mobile/products/lookup', { code: data });
       cart.add(r.data);
@@ -80,7 +99,7 @@ export default function Scan() {
       <View style={{ position: 'absolute', bottom: insets.bottom + 20, left: 16, right: 16 }}>
         <Glass strong>
           <T weight="600" color={last ? (last.ok ? colors.good : colors.danger) : undefined}>
-            {last ? last.text : mode === 'field' ? 'Point at the barcode' : 'Point at a barcode or CrazyShoppe QR label'}
+            {last ? last.text : mode === 'field' ? 'Point at the barcode on the product' : mode === 'add' ? 'Scan the barcode on the product you are adding' : 'Point at a barcode or CrazyShoppe QR label'}
           </T>
           {mode === 'bill' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, gap: 10 }}>
@@ -92,6 +111,11 @@ export default function Scan() {
       </View>
     </View>
   );
+}
+
+/** Barcodes keep letters, digits and dashes (what BilloMind stores), at most 64. */
+function cleanBarcode(code: string): string {
+  return code.trim().replace(/[^A-Za-z0-9\-]/g, '').slice(0, 64);
 }
 
 const st = StyleSheet.create({

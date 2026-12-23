@@ -29,7 +29,7 @@ export const KINDS: Record<Kind, KindSpec> = {
     barcode: true, mrp: true, cost: true, hsnLabel: 'HSN (e.g. 6204)', sizes: true, colour: true, fabric: true, pattern: true, photo: true,
     hint: 'Tick several sizes to make one style with a size each (own barcode and stock). Garments: 5% GST up to ₹2,500 a piece; pick 18% for dearer pieces.' },
   cafe: { label: 'Menu item', title: 'New menu item', namePlaceholder: 'e.g. Filter Coffee', gst: 5, units: ['pcs'], trackStock: false,
-    barcode: false, mrp: false, cost: true, hsnLabel: 'HSN / SAC', sizes: false, colour: false, fabric: false, pattern: false, photo: true,
+    barcode: true, mrp: false, cost: true, hsnLabel: 'HSN / SAC', sizes: false, colour: false, fabric: false, pattern: false, photo: true,
     hint: 'Restaurant and café food is 5% GST. Switch on stock only for packed items (water bottles, cakes).' },
   grocery: { label: 'Grocery', title: 'New grocery item', namePlaceholder: 'e.g. Toor Dal', gst: 5, units: ['kg', 'g', 'l', 'ml', 'pcs', 'pack'], trackStock: true,
     barcode: true, mrp: true, cost: true, hsnLabel: 'HSN (e.g. 0713)', sizes: false, colour: false, fabric: false, pattern: false, photo: true,

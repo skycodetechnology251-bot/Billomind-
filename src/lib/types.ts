@@ -8,7 +8,7 @@ export type Theme = { key: string; c50: string; c100: string; c500: string; c600
 export type Bootstrap = {
   api: number;
   server_version: string;
-  user: { id: number; name: string; email: string; permissions: Permission[] };
+  user: { id: number; name: string; email: string; is_owner?: boolean; permissions: Permission[] };
   business: { id: number; name: string; legal_name: string | null; gstin: string | null; state_code: string; phone: string | null; email: string | null;
     address: string | null; logo: string | null; types: string[]; theme: Theme };
   features: { cafe: boolean; garments: boolean; it_services: boolean; online_store: boolean };
@@ -94,13 +94,15 @@ export type SaleDetail = SaleRow & {
 export type Totals = { gross: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; cess: number; tax: number; round_off: number; total: number };
 
 export type Dashboard = {
-  today: { bills: number; total: number };
-  yesterday: number;
+  /** false for staff: sales figures are the owner's. */
+  owner_view?: boolean;
+  today: { bills: number; total: number } | null;
+  yesterday: number | null;
   last7: { date: string; total: number }[];
   recent: SaleRow[];
   low_stock: { count: number; items: { id: number; name: string; variant: string; stock: string; unit: string; reorder: string }[] };
   subscription: { status: string; plan: string | null; ends_at: string | null } | null;
-  month?: { bills: number; total: number };
+  month?: { bills: number; total: number } | null;
   top_today?: { name: string; qty: string; unit: string; revenue: number }[];
   payments_today?: { method: string; amount: number }[];
   price_ideas: number;
@@ -145,4 +147,14 @@ export type OnlineOrderDetail = OnlineOrderRow & {
 export type PriceIdea = {
   id: number; product: { id: number; name: string; image: string | null }; kind: 'lower' | 'raise'; my_price: number; suggested: number; text: string;
   sellers: number; lowest: number | null; at: string | null; competitors: { store: string; price: number; in_stock: boolean }[];
+};
+
+export type StaffRole = { id: number; name: string; slug: string; ready_made: boolean; people: number; permissions: string[]; assignable: boolean };
+export type Staff = {
+  id: number; name: string; email: string; phone: string | null; active: boolean; is_owner: boolean;
+  role: { id: number; name: string } | null; branch_ids: number[]; last_seen: string | null;
+};
+export type Team = {
+  staff: Staff[]; roles: StaffRole[]; can: { key: string; label: string }[]; owner_only: string;
+  branches: { id: number; name: string }[]; limit: number | null; used: number;
 };

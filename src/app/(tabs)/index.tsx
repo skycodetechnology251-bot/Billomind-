@@ -41,7 +41,7 @@ export default function Home() {
     { key: 'add', label: 'Add item', icon: 'add-circle-outline', tint: '#7c3aed', to: '/product/edit', need: 'products.manage' },
     { key: 'orders', label: 'Orders', icon: 'bag-handle-outline', tint: '#db2777', to: '/(tabs)/orders', show: online },
     { key: 'renewals', label: 'Renewals', icon: 'refresh-circle-outline', tint: '#db2777', to: '/renewals', show: services },
-    { key: 'reports', label: 'Reports', icon: 'stats-chart-outline', tint: '#d97706', to: '/reports', need: 'reports.view' },
+    { key: 'reports', label: 'Reports', icon: 'stats-chart-outline', tint: '#d97706', to: '/reports', show: !!boot?.user.is_owner },
     { key: 'customers', label: 'Customers', icon: 'people-outline', tint: '#0891b2', to: '/customers', need: 'sales.view' },
     { key: 'bills', label: 'Bills', icon: 'document-text-outline', tint: '#16a34a', to: '/(tabs)/sales', need: 'sales.view' },
     { key: 'stock', label: 'Products', icon: 'cube-outline', tint: '#4f46e5', to: '/(tabs)/products', need: 'products.view' },
@@ -75,7 +75,7 @@ export default function Home() {
       {!data && !error ? <HomeSkeleton /> : null}
       {data ? (
         <>
-          <TodayCard data={data} />
+          {data.today ? <TodayCard data={data} /> : <ReadyCard />}
 
           {/* Quick actions */}
           <Glass style={{ paddingVertical: 14 }}>
@@ -160,7 +160,7 @@ export default function Home() {
             </Glass>
           </Section>
 
-          {data.subscription ? (
+          {data.subscription && boot?.user.is_owner ? (
             <T muted size={12} style={{ textAlign: 'center', marginTop: 8 }}>
               {data.subscription.plan ?? 'Plan'}: {data.subscription.status}{data.subscription.ends_at ? ` · till ${shortDate(data.subscription.ends_at)}` : ''}
             </T>
@@ -175,11 +175,13 @@ export default function Home() {
 /** The coloured card: today's sales, change against yesterday, a 7-day chart, this month and the average bill. */
 function TodayCard({ data }: { data: Dashboard }) {
   const { colors } = useAuth();
+  const tdy = data.today ?? { bills: 0, total: 0 };
+  const yday = data.yesterday ?? 0;
   const max = Math.max(1, ...data.last7.map((d) => d.total));
-  const change = data.yesterday ? Math.round(((data.today.total - data.yesterday) / data.yesterday) * 100) : null;
-  const avg = data.today.bills ? Math.round(data.today.total / data.today.bills) : 0;
+  const change = yday ? Math.round(((tdy.total - yday) / yday) * 100) : null;
+  const avg = tdy.bills ? Math.round(tdy.total / tdy.bills) : 0;
   const week = data.last7.reduce((a, d) => a + d.total, 0);
-  const today = useCountUp(data.today.total);
+  const today = useCountUp(tdy.total);
   const still = useReducedMotion();
   // Two soft circles drifting slowly behind the numbers.
   const [drift] = useState(() => new Animated.Value(0));
@@ -210,7 +212,7 @@ function TodayCard({ data }: { data: Dashboard }) {
         {rupees(today, { decimals: false })}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-        <Pill icon="receipt-outline" text={`${data.today.bills} ${data.today.bills === 1 ? 'bill' : 'bills'}`} />
+        <Pill icon="receipt-outline" text={`${tdy.bills} ${tdy.bills === 1 ? 'bill' : 'bills'}`} />
         {change !== null ? <Pill icon={change >= 0 ? 'trending-up' : 'trending-down'} text={`${change >= 0 ? '+' : ''}${change}% vs yesterday`} /> : null}
       </View>
 
@@ -236,6 +238,28 @@ function TodayCard({ data }: { data: Dashboard }) {
         <Mini label="Avg. bill" value={avg ? rupees(avg, { decimals: false }) : '—'} />
       </View>
     </LinearGradient>
+    </Appear>
+  );
+}
+
+/** For staff (sales figures are the owner's): a clear way into billing. */
+function ReadyCard() {
+  const { colors, can } = useAuth();
+  return (
+    <Appear delay={60}>
+      <LinearGradient colors={[colors.accent, colors.brand, colors.brandStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={{ borderRadius: 26, padding: 20, marginBottom: 12, overflow: 'hidden', boxShadow: `0 12px 28px ${colors.brand}40` }}>
+        <View style={{ position: 'absolute', right: -40, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+        <T color="#fff" size={22} weight="800">Ready to bill</T>
+        <T color="rgba(255,255,255,0.85)" size={13} style={{ marginTop: 4 }}>Scan or pick items, take payment, print or send the bill.</T>
+        {can('pos.use') ? (
+          <PressScale onPress={() => router.navigate('/(tabs)/bill')} accessibilityRole="button" accessibilityLabel="Start a bill"
+            style={{ marginTop: 14, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 16 }}>
+            <Ionicons name="receipt-outline" size={18} color={colors.brand} />
+            <T weight="700" color={colors.brand}>Start a bill</T>
+          </PressScale>
+        ) : null}
+      </LinearGradient>
     </Appear>
   );
 }

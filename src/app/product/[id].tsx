@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, ScrollView, Switch, View } from 'react-native';
 
 import { Barcode } from '@/components/Barcode';
-import { Badge, Button, Chip, ErrorNote, Field, Glass, IconButton, Loading, Row, Screen, Section, T } from '@/components/ui';
+import { Badge, Button, Chip, ErrorNote, Field, Glass, IconButton, Loading, Row, Screen, Section, T , WEB_SWITCH } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { productBarcode } from '@/lib/barcode';
 import { labelGrid, labelHtml, PAPERS, type Paper } from '@/lib/labelHtml';
@@ -20,7 +20,8 @@ const MODES = { add: 'Stock in', remove: 'Stock out', set: 'Count' } as const;
 const TYPES = { purchase: 'Purchase', return: 'Customer return', damage: 'Damaged / expired', adjustment: 'Correction' } as const;
 
 export default function Product() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // note: why this opened (e.g. a scanned barcode that is already in BilloMind).
+  const { id, note } = useLocalSearchParams<{ id: string; note?: string }>();
   const { colors, can, boot } = useAuth();
   const { data, error, reload } = useApi<{ data: ProductDetail }>(`/mobile/products/${id}`);
   const [mode, setMode] = useState<keyof typeof MODES>('add');
@@ -100,6 +101,12 @@ export default function Product() {
       <Stack.Screen options={{ title: p.name, headerRight: () => can('products.manage') && !p.parent_id && !p.is_style
         ? <Button title="Edit" small kind="ghost" onPress={() => router.push({ pathname: '/product/edit', params: { id: p.id } })} /> : null }} />
       <View style={{ height: 90 }} />
+      {note ? (
+        <Glass style={{ borderColor: 'rgba(245,158,11,0.5)' }}>
+          <T weight="600" color={colors.warn}>{note}</T>
+          <T size={12} muted style={{ marginTop: 2 }}>No new product was made. Change its stock or details here.</T>
+        </Glass>
+      ) : null}
       {p.image || p.photos.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
           {[p.image, ...p.photos.map((ph) => ph.url)].filter(Boolean).map((u, i) => (
@@ -135,10 +142,10 @@ export default function Product() {
               {p.stock !== null && parseFloat(p.stock) > 1 ? <Chip label={`= stock (${Math.min(200, Math.floor(parseFloat(p.stock)))})`} onPress={() => setCopies(Math.min(200, Math.floor(parseFloat(p.stock!))))} /> : null}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-              <T>Price and MRP on the label</T><Switch value={withPrice} onValueChange={setWithPrice} trackColor={{ true: colors.brand }} accessibilityLabel="Price on the label" />
+              <T>Price and MRP on the label</T><Switch value={withPrice} onValueChange={setWithPrice} trackColor={{ true: colors.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel="Price on the label" />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-              <T>Shop name on the label</T><Switch value={withShop} onValueChange={setWithShop} trackColor={{ true: colors.brand }} accessibilityLabel="Shop name on the label" />
+              <T>Shop name on the label</T><Switch value={withShop} onValueChange={setWithShop} trackColor={{ true: colors.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel="Shop name on the label" />
             </View>
             <View style={{ gap: 10, marginTop: 12 }}>
               <Button title="Print on Bluetooth printer" icon="print-outline" busy={labelBusy === 'bt'} onPress={() => printLabels('bt')} />

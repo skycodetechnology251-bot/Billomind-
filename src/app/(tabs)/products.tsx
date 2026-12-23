@@ -31,10 +31,17 @@ export default function Products() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
           <T size={24} weight="800">Products</T>
           {can('products.manage') ? (
-            <Pressable onPress={() => router.push('/product/edit')} accessibilityRole="button" accessibilityLabel="Add product"
-              style={{ backgroundColor: colors.brand, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <Ionicons name="add" size={18} color="#fff" /><T color="#fff" weight="700">Add</T>
-            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {/* Scan first: an item already here opens; a new one opens the form with its barcode filled in. */}
+              <Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'add' } })} accessibilityRole="button" accessibilityLabel="Scan to add a product"
+                style={{ backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, boxShadow: colors.shadowSmall, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                <Ionicons name="barcode-outline" size={18} color={colors.brand} /><T color={colors.brand} weight="700">Scan</T>
+              </Pressable>
+              <Pressable onPress={() => router.push('/product/edit')} accessibilityRole="button" accessibilityLabel="Add product"
+                style={{ backgroundColor: colors.brand, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                <Ionicons name="add" size={18} color="#fff" /><T color="#fff" weight="700">Add</T>
+              </Pressable>
+            </View>
           ) : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, boxShadow: colors.shadowSmall, borderRadius: 14, paddingHorizontal: 12 }}>

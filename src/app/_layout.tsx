@@ -75,6 +75,9 @@ function Navigator() {
           <Stack.Screen name="price-ideas" options={{ title: 'Price ideas' }} />
           <Stack.Screen name="renewals" options={{ title: 'Renewals' }} />
           <Stack.Screen name="printer" options={{ title: 'Printer' }} />
+          <Stack.Screen name="team/index" options={{ title: 'Staff and roles' }} />
+          <Stack.Screen name="team/staff" options={{ title: 'Staff' }} />
+          <Stack.Screen name="team/role" options={{ title: 'Role' }} />
         </Stack.Protected>
       </Stack>
     </>

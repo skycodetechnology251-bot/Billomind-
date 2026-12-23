@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, Switch, View } from 'react-native';
 
-import { Button, Chip, Field, Glass, Loading, Screen, Section, T } from '@/components/ui';
+import { Button, Chip, Field, Glass, Loading, Screen, Section, T , WEB_SWITCH } from '@/components/ui';
 import { api, ApiError, photoPart } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { paiseToInput } from '@/lib/money';
@@ -37,7 +37,7 @@ function blank(k: Kind, boot: Bootstrap | null): Form {
 
 /** Add or edit a product; the fields follow the kind of business (clothing, café, grocery, medicine, services…). */
 export default function EditProduct() {
-  const { id, warn, errs } = useLocalSearchParams<{ id?: string; warn?: string; errs?: string }>();
+  const { id, warn, errs, barcode: scannedCode } = useLocalSearchParams<{ id?: string; warn?: string; errs?: string; barcode?: string }>();
   const { boot, colors, can } = useAuth();
   const editing = !!id;
   const kinds = useMemo(() => kindsFor(boot?.business.types ?? []), [boot]);
@@ -46,7 +46,8 @@ export default function EditProduct() {
   const pf = boot?.product_form;
   const rateId = (r: number) => boot?.tax_rates.find((t) => t.rate === r)?.id ?? null;
 
-  const [f, setF] = useState<Form>(() => blank(kinds[0], boot));
+  // Opened from "Scan to add": the scanned barcode is already in its box.
+  const [f, setF] = useState<Form>(() => ({ ...blank(kinds[0], boot), barcode: scannedCode ?? '' }));
   const [photo, setPhoto] = useState<string | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [loading, setLoading] = useState(editing);
@@ -87,7 +88,19 @@ export default function EditProduct() {
     }).finally(() => setLoading(false));
   }, [editing, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => scanBus.listen((code) => set({ barcode: code.replace(/[^A-Za-z0-9\-]/g, '').slice(0, 64) })), []);
+  // A barcode another product already has: say so (with a way to open it) before saving.
+  const [dupe, setDupe] = useState<{ id: number; name: string; code: string } | null>(null);
+  const checkBarcode = useCallback(async (code: string) => {
+    const c = code.trim();
+    if (!c) { setDupe(null); return; }
+    try {
+      const r = await api.get<{ data: { id: number; name: string; variant?: string | null } }>('/mobile/products/lookup', { code: c });
+      setDupe(String(r.data.id) === id ? null : { id: r.data.id, name: r.data.name + (r.data.variant ? ' · ' + r.data.variant : ''), code: c });
+    } catch {
+      setDupe(null);
+    }
+  }, [id]);
+  useEffect(() => scanBus.listen((code) => { set({ barcode: code }); checkBarcode(code); }), [checkBarcode]);
 
   const toggleSize = (sz: string) => {
     if (editing) { set({ sizes: f.sizes[0] === sz ? [] : [sz] }); return; }
@@ -215,7 +228,7 @@ export default function EditProduct() {
             onChangeText={(v) => set({ sale_price: v })} keyboardType="decimal-pad" error={err?.field('sale_price')} /></View>
           {spec.mrp ? <View style={{ flex: 1 }}><Field label="MRP (₹)" value={f.mrp} onChangeText={(v) => set({ mrp: v })} keyboardType="decimal-pad" error={err?.field('mrp')} /></View> : null}
         </View>
-        {spec.cost ? <Field label="Cost price (₹)" value={f.cost_price} onChangeText={(v) => set({ cost_price: v })} keyboardType="decimal-pad" hint="For profit in reports. Customers never see it." error={err?.field('cost_price')} /> : null}
+        {spec.cost && boot?.user.is_owner ? <Field label="Cost price (₹)" value={f.cost_price} onChangeText={(v) => set({ cost_price: v })} keyboardType="decimal-pad" hint="For profit in reports. Customers never see it." error={err?.field('cost_price')} /> : null}
         <T size={13} weight="600" style={{ marginBottom: 6 }}>GST</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {boot?.tax_rates.map((t) => <Chip key={t.id} label={t.name} active={f.tax_rate_id === t.id} onPress={() => set({ tax_rate_id: t.id })} />)}
@@ -293,12 +306,22 @@ export default function EditProduct() {
         ) : null}
         {spec.barcode && !style ? (
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
-            <View style={{ flex: 1 }}><Field label="Barcode" value={f.barcode} onChangeText={(v) => set({ barcode: v })} autoCapitalize="characters" placeholder="Blank: made for you" error={err?.field('barcode')} /></View>
-            <Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'field' } })} accessibilityLabel="Scan barcode"
-              style={{ marginBottom: 12, width: 48, height: 48, borderRadius: 12, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="barcode-outline" size={24} color="#fff" />
+            <View style={{ flex: 1 }}><Field label="Barcode" value={f.barcode} onChangeText={(v) => { set({ barcode: v }); if (dupe) setDupe(null); }}
+              onBlur={() => checkBarcode(f.barcode)} autoCapitalize="characters"
+              placeholder={kind === 'cafe' ? 'Packed items only; blank: made for you' : 'Scan it, or blank: made for you'} error={err?.field('barcode')} /></View>
+            <Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'field' } })} accessibilityRole="button" accessibilityLabel="Scan barcode"
+              style={{ marginBottom: 12, height: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.brand, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', boxShadow: `0 6px 16px ${colors.brand}40` }}>
+              <Ionicons name="barcode-outline" size={22} color="#fff" />
+              <T color="#fff" weight="700" size={14}>Scan</T>
             </Pressable>
           </View>
+        ) : null}
+        {dupe && spec.barcode && !style ? (
+          <Pressable onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(dupe.id) } })} accessibilityRole="link"
+            style={{ marginTop: -4, marginBottom: 12, flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: 12, backgroundColor: 'rgba(245,158,11,0.12)' }}>
+            <Ionicons name="alert-circle-outline" size={18} color={colors.warn} />
+            <T size={13} color={colors.warn} style={{ flex: 1 }}>Barcode {dupe.code} is already on “{dupe.name}”. Tap to open it.</T>
+          </Pressable>
         ) : null}
         {style ? <T size={12} muted style={{ marginBottom: 10 }}>Each size gets its own barcode.</T> : null}
         <Field label={style ? 'Style code' : 'SKU'} value={f.sku} onChangeText={(v) => set({ sku: v.toUpperCase() })} autoCapitalize="characters" placeholder="Blank: made from the name" error={err?.field('sku')} />
@@ -381,7 +404,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
       <T style={{ flex: 1 }}>{label}</T>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand }} accessibilityLabel={label} />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel={label} />
     </View>
   );
 }

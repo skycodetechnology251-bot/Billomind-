@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Switch, View } from 'react-native';
 
-import { Button, Chip, Glass, Row, Screen, Section, T } from '@/components/ui';
+import { Button, Chip, Glass, Row, Screen, Section, T , WEB_SWITCH } from '@/components/ui';
 import type { PrinterDevice } from '../../modules/bm-printer';
 import { useAuth } from '@/lib/auth';
 import { DEFAULT_PRINTER, printer, type PrinterSettings } from '@/lib/printer';
@@ -102,7 +102,7 @@ export default function Printer() {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 6 }}>
         <T style={{ flex: 1 }}>{label}</T>
-        <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand }} accessibilityLabel={label} />
+        <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel={label} />
       </View>
     );
   }

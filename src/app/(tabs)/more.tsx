@@ -18,7 +18,7 @@ export default function More() {
       <Section title="Business">
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
           {can('sales.view') ? <Row icon="people-outline" title="Customers" subtitle={f?.it_services ? 'Shoppers and service clients with dues' : 'Who buys from you'} onPress={() => router.push('/customers')} /> : null}
-          {can('reports.view') ? <Row icon="stats-chart-outline" title="Reports" subtitle="Sales, GST, top items, payments" onPress={() => router.push('/reports')} /> : null}
+          {boot?.user.is_owner ? <Row icon="stats-chart-outline" title="Reports" subtitle="Sales, GST, top items, payments" onPress={() => router.push('/reports')} /> : null}
           {f?.it_services && can('sales.view') ? <Row icon="refresh-circle-outline" title="Renewals" subtitle="Domains, hosting, SSL due soon" onPress={() => router.push('/renewals')} /> : null}
         </Glass>
       </Section>
@@ -27,6 +27,13 @@ export default function More() {
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
             {can('sales.view') ? <Row icon="bag-handle-outline" title="Online orders" subtitle="Pack, ship and track website orders" onPress={() => router.push('/online')} /> : null}
             {can('products.manage') ? <Row icon="sparkles-outline" title="Price ideas" subtitle="Other sellers' prices for the same product" onPress={() => router.push('/price-ideas')} /> : null}
+          </Glass>
+        </Section>
+      ) : null}
+      {boot?.user.is_owner ? (
+        <Section title="Owner">
+          <Glass padded={false} style={{ paddingHorizontal: 14 }}>
+            <Row icon="people-circle-outline" title="Staff and roles" subtitle="Add staff, choose what each role can do" onPress={() => router.push('/team')} />
           </Glass>
         </Section>
       ) : null}
