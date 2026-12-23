@@ -37,7 +37,7 @@ export default function Products() {
             </Pressable>
           ) : null}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, borderRadius: 14, paddingHorizontal: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, boxShadow: colors.shadowSmall, borderRadius: 14, paddingHorizontal: 12 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput value={q} onChangeText={setQ} placeholder="Name, SKU or barcode" placeholderTextColor={colors.muted} autoCorrect={false}
             style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 10 }} accessibilityLabel="Search products" />
@@ -56,7 +56,7 @@ export default function Products() {
           ListEmptyComponent={<Empty icon="cube-outline" title={low ? 'Nothing is low on stock' : 'No products'} text={q ? 'Try another word.' : undefined} />}
           renderItem={({ item: p }) => (
             <Pressable onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })} accessibilityRole="button">
-              <Glass style={{ marginBottom: 10 }}>
+              <Glass blur={false} style={{ marginBottom: 10 }}>
                 <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                   {p.image ? <Image source={{ uri: p.image }} style={{ width: 54, height: 54, borderRadius: 12 }} />
                     : <View style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="cube-outline" size={24} color={colors.brand} /></View>}

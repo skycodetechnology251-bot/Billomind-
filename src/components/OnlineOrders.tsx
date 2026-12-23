@@ -58,7 +58,7 @@ export function OnlineOrders({ top, title }: { top: number; title?: string }) {
           text={data.connected ? undefined : 'Your administrator connects the store on the BilloMind website.'} /> : undefined}
         renderItem={({ item: o }) => (
           <Pressable onPress={() => router.push({ pathname: '/online/[id]', params: { id: o.id } })} accessibilityRole="button" accessibilityLabel={`Order ${o.number}`}>
-            <Glass style={{ marginBottom: 10, borderColor: o.status === 'pending' ? colors.accent : colors.border, borderWidth: o.status === 'pending' ? 2 : 1 }}>
+            <Glass blur={false} style={{ marginBottom: 10, borderColor: o.status === 'pending' ? colors.accent : colors.border, borderWidth: o.status === 'pending' ? 2 : 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <T weight="700" style={{ flex: 1 }}>#{o.number}</T>
                 <Badge label={o.status_label} tone={tone(o.status)} />

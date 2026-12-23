@@ -27,7 +27,7 @@ export default function Sales() {
       <Backdrop />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
         <T size={24} weight="800" style={{ marginBottom: 10 }}>Bills</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, borderRadius: 14, paddingHorizontal: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, boxShadow: colors.shadowSmall, borderRadius: 14, paddingHorizontal: 12 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput value={q} onChangeText={setQ} placeholder="Bill no., customer or phone" placeholderTextColor={colors.muted}
             style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 10 }} accessibilityLabel="Search bills" />
@@ -44,7 +44,7 @@ export default function Sales() {
           ListEmptyComponent={<Empty icon="receipt-outline" title="No bills" text={range === 'today' ? 'Bills made today show here.' : undefined} />}
           renderItem={({ item: s }) => (
             <Pressable onPress={() => router.push({ pathname: '/sale/[id]', params: { id: s.id } })} accessibilityRole="button">
-              <Glass style={{ marginBottom: 10 }}>
+              <Glass blur={false} style={{ marginBottom: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <T weight="700">{s.number}</T>

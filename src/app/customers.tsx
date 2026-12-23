@@ -40,7 +40,7 @@ export default function Customers() {
   return (
     <Screen onRefresh={reload} refreshing={loading && !!data}>
       <View style={{ height: 90 }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, borderRadius: 14, paddingHorizontal: 12, marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, boxShadow: colors.shadowSmall, borderRadius: 14, paddingHorizontal: 12, marginBottom: 10 }}>
         <Ionicons name="search" size={18} color={colors.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="Name or phone" placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 10 }} accessibilityLabel="Search customers" />
       </View>

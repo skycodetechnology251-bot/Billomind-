@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
-import React, { useEffect } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, ErrorNote, Glass, Loading, Screen, Section, T } from '@/components/ui';
+import { Badge, ErrorNote, Glass, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { dateTime, rupees, shortDate } from '@/lib/money';
 import { useOrderAlerts } from '@/lib/orderAlerts';
 import type { Dashboard, Permission } from '@/lib/types';
+import { Appear, NATIVE, PressScale, Skeleton, useCountUp, useReducedMotion } from '@/lib/motion';
 import { useApi } from '@/lib/useApi';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -49,7 +50,7 @@ export default function Home() {
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
       {/* Header: shop, greeting and a bell for things to look at */}
-      <View style={{ paddingTop: top + 6, marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Appear delay={0} style={{ paddingTop: top + 6, marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <LinearGradient colors={[colors.accent, colors.brandStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }}>
           <T color="#fff" weight="800" size={17}>{initials}</T>
@@ -60,7 +61,7 @@ export default function Home() {
         </View>
         <Pressable onPress={() => router.push(online ? '/(tabs)/orders' : '/(tabs)/more')} accessibilityRole="button"
           accessibilityLabel={alerts ? `${alerts} things need attention` : 'Notifications'}
-          style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowSmall }}>
           <Ionicons name="notifications-outline" size={22} color={colors.text} />
           {alerts ? (
             <View style={{ position: 'absolute', top: 6, right: 6, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
@@ -68,10 +69,10 @@ export default function Home() {
             </View>
           ) : null}
         </Pressable>
-      </View>
+      </Appear>
 
       {error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}
-      {!data && !error ? <Loading /> : null}
+      {!data && !error ? <HomeSkeleton /> : null}
       {data ? (
         <>
           <TodayCard data={data} />
@@ -80,14 +81,14 @@ export default function Home() {
           <Glass style={{ paddingVertical: 14 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
               {actions.map((a) => (
-                <Pressable key={a.key} onPress={() => { if (a.key === 'scan') router.navigate('/(tabs)/bill'); router.push(a.to); }} accessibilityRole="button" accessibilityLabel={a.label}
-                  style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+                <PressScale key={a.key} onPress={() => { if (a.key === 'scan') router.navigate('/(tabs)/bill'); router.push(a.to); }} accessibilityRole="button" accessibilityLabel={a.label}
+                  scaleTo={0.88} outerStyle={{ width: '25%' }} style={{ alignItems: 'center', gap: 6 }}>
                   <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: a.tint + '1f', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={a.icon} size={24} color={a.tint} />
                     {a.key === 'orders' && data.online_orders_new ? <Dot n={data.online_orders_new} /> : null}
                   </View>
                   <T size={12} weight="600" numberOfLines={1}>{a.label}</T>
-                </Pressable>
+                </PressScale>
               ))}
             </View>
           </Glass>
@@ -117,17 +118,17 @@ export default function Home() {
 
           {data.low_stock.count > 0 ? (
             <Section title={`Running low (${data.low_stock.count})`} right={<Pressable onPress={() => router.push({ pathname: '/(tabs)/products', params: { low: '1' } })}><T size={13} color={colors.brand} weight="600">See all</T></Pressable>}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -8, marginBottom: 4 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 10 }}>
                 {data.low_stock.items.map((p) => (
-                  <Pressable key={p.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })} accessibilityRole="button"
-                    style={{ width: 150, borderRadius: 18, padding: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border }}>
+                  <PressScale key={p.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })} accessibilityRole="button"
+                    style={{ width: 150, borderRadius: 18, padding: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, boxShadow: colors.shadowSmall }}>
                     <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: '#f59e0b22', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
                       <Ionicons name="alert-circle-outline" size={19} color={colors.warn} />
                     </View>
                     <T weight="700" numberOfLines={2} size={14}>{p.name}{p.variant ? ' · ' + p.variant : ''}</T>
                     <T size={12} color={colors.warn} weight="700" style={{ marginTop: 4 }}>{p.stock} {p.unit} left</T>
                     <T size={11} muted>Reorder at {p.reorder}</T>
-                  </Pressable>
+                  </PressScale>
                 ))}
               </ScrollView>
             </Section>
@@ -141,7 +142,7 @@ export default function Home() {
                   <T muted>No bills yet. Your first bill of the day shows here.</T>
                 </View>
               ) : data.recent.map((s, i) => (
-                <Pressable key={s.id} onPress={() => router.push({ pathname: '/sale/[id]', params: { id: s.id } })} accessibilityRole="button"
+                <PressScale key={s.id} scaleTo={0.98} onPress={() => router.push({ pathname: '/sale/[id]', params: { id: s.id } })} accessibilityRole="button"
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: i < data.recent.length - 1 ? 1 : 0, borderColor: colors.line }}>
                   <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: s.status === 'cancelled' ? '#dc262618' : colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
                     <T weight="800" color={s.status === 'cancelled' ? colors.danger : colors.brand}>{(s.customer || 'W')[0]!.toUpperCase()}</T>
@@ -154,7 +155,7 @@ export default function Home() {
                     <T weight="700" style={s.status === 'cancelled' ? { textDecorationLine: 'line-through', color: colors.muted } : undefined}>{rupees(s.total)}</T>
                     {s.status === 'cancelled' ? <Badge label="Cancelled" tone="bad" /> : <T size={11} muted>{s.methods.map((m) => label(boot?.payment_methods, m)).join(' + ')}</T>}
                   </View>
-                </Pressable>
+                </PressScale>
               ))}
             </Glass>
           </Section>
@@ -178,17 +179,35 @@ function TodayCard({ data }: { data: Dashboard }) {
   const change = data.yesterday ? Math.round(((data.today.total - data.yesterday) / data.yesterday) * 100) : null;
   const avg = data.today.bills ? Math.round(data.today.total / data.today.bills) : 0;
   const week = data.last7.reduce((a, d) => a + d.total, 0);
+  const today = useCountUp(data.today.total);
+  const still = useReducedMotion();
+  // Two soft circles drifting slowly behind the numbers.
+  const [drift] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (still) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(drift, { toValue: 1, duration: 4200, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+      Animated.timing(drift, { toValue: 0, duration: 4200, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [drift, still]);
+  const move = (x: number, y: number) => ({ transform: [
+    { translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [0, x] }) },
+    { translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [0, y] }) },
+  ] });
   return (
+    <Appear delay={60}>
     <LinearGradient colors={[colors.accent, colors.brand, colors.brandStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-      style={{ borderRadius: 26, padding: 18, marginBottom: 12, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', right: -40, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(255,255,255,0.10)' }} />
-      <View style={{ position: 'absolute', right: 40, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+      style={{ borderRadius: 26, padding: 18, marginBottom: 12, overflow: 'hidden', boxShadow: `0 12px 28px ${colors.brand}40` }}>
+      <Animated.View style={[{ position: 'absolute', right: -40, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(255,255,255,0.12)' }, move(-18, 14)]} />
+      <Animated.View style={[{ position: 'absolute', right: 40, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.08)' }, move(22, -10)]} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T color="rgba(255,255,255,0.85)" size={13} weight="600">Today{"'"}s sales</T>
         <T color="rgba(255,255,255,0.85)" size={12}>{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</T>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff', fontSize: 36, fontWeight: '800', marginTop: 2 }}>
-        {rupees(data.today.total, { decimals: false })}
+        {rupees(today, { decimals: false })}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
         <Pill icon="receipt-outline" text={`${data.today.bills} ${data.today.bills === 1 ? 'bill' : 'bills'}`} />
@@ -199,12 +218,12 @@ function TodayCard({ data }: { data: Dashboard }) {
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 74, gap: 7, marginTop: 16 }}
         accessibilityLabel={`Sales over the last 7 days: ${data.last7.map((d) => rupees(d.total, { decimals: false })).join(', ')}`}>
         {data.last7.map((d, i) => {
-          const today = i === data.last7.length - 1;
+          const isToday = i === data.last7.length - 1;
           return (
             <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-              <View style={{ width: '100%', height: Math.max(4, (d.total / max) * 54), borderRadius: 4, backgroundColor: today ? '#fff' : 'rgba(255,255,255,0.38)' }} />
-              <T size={10} color={today ? '#fff' : 'rgba(255,255,255,0.75)'} weight={today ? '800' : '500'}>
-                {today ? 'Today' : new Date(d.date).toLocaleDateString('en-IN', { weekday: 'narrow' })}
+              <GrowBar height={Math.max(4, (d.total / max) * 54)} delay={250 + i * 60} color={isToday ? '#fff' : 'rgba(255,255,255,0.38)'} />
+              <T size={10} color={isToday ? '#fff' : 'rgba(255,255,255,0.75)'} weight={isToday ? '800' : '500'}>
+                {isToday ? 'Today' : new Date(d.date).toLocaleDateString('en-IN', { weekday: 'narrow' })}
               </T>
             </View>
           );
@@ -217,6 +236,33 @@ function TodayCard({ data }: { data: Dashboard }) {
         <Mini label="Avg. bill" value={avg ? rupees(avg, { decimals: false }) : '—'} />
       </View>
     </LinearGradient>
+    </Appear>
+  );
+}
+
+/** One day's bar: grows up from the bottom when the card shows. */
+function GrowBar({ height, delay, color }: { height: number; delay: number; color: string }) {
+  const still = useReducedMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (still) { v.setValue(1); return; }
+    const a = Animated.spring(v, { toValue: 1, delay, useNativeDriver: NATIVE, speed: 10, bounciness: 6 });
+    a.start();
+    return () => a.stop();
+  }, [v, delay, still]);
+  return <Animated.View style={{ width: '100%', height, borderRadius: 4, backgroundColor: color, transformOrigin: 'bottom', transform: [{ scaleY: v }] }} />;
+}
+
+/** Grey shapes of the home screen that pulse while it loads. */
+function HomeSkeleton() {
+  return (
+    <View>
+      <Skeleton style={{ height: 250, borderRadius: 26, marginBottom: 12 }} />
+      <Skeleton style={{ height: 190, borderRadius: 20, marginBottom: 12 }} />
+      <Skeleton style={{ height: 18, width: 140, marginTop: 10, marginBottom: 10 }} />
+      <Skeleton style={{ height: 70, borderRadius: 18, marginBottom: 10 }} />
+      <Skeleton style={{ height: 70, borderRadius: 18 }} />
+    </View>
   );
 }
 
@@ -257,10 +303,10 @@ function Attention({ data }: { data: Dashboard }) {
   if (!cards.length) return null;
   return (
     <Section title="Needs attention">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -8, marginBottom: 4 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 10 }}>
         {cards.map((c) => (
-          <Pressable key={c.key} onPress={() => router.push(c.to)} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.text}`}
-            style={{ width: 236, flexDirection: 'row', gap: 10, alignItems: 'center', borderRadius: 18, padding: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: c.tint }}>
+          <PressScale key={c.key} onPress={() => router.push(c.to)} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.text}`}
+            style={{ width: 236, flexDirection: 'row', gap: 10, alignItems: 'center', borderRadius: 18, padding: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: c.tint, boxShadow: colors.shadowSmall }}>
             <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c.tint + '1f', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={c.icon} size={20} color={c.tint} />
             </View>
@@ -268,7 +314,7 @@ function Attention({ data }: { data: Dashboard }) {
               <T weight="700" size={14} numberOfLines={1}>{c.title}</T>
               <T size={12} muted numberOfLines={2}>{c.text}</T>
             </View>
-          </Pressable>
+          </PressScale>
         ))}
       </ScrollView>
     </Section>

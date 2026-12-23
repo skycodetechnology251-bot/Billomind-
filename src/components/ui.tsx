@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -10,19 +10,33 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useColors } from '@/lib/auth';
+import { Appear, PressScale } from '@/lib/motion';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-/** The colourful background: a bright gradient with soft colour glows, behind every screen. */
+// The backdrops on screen, newest last: a frosted card blurs the backdrop of its own screen (Android needs to be told which view).
+type TargetRef = React.RefObject<React.ComponentRef<typeof View> | null>;
+const backdrops: TargetRef[] = [];
+const ANDROID_BLUR = Platform.OS === 'android';
+function newBackdrop(): TargetRef {
+  const r = React.createRef<React.ComponentRef<typeof View>>();
+  backdrops.push(r);
+  return r;
+}
+
+/** The background behind every screen: white, with a faint wash of the shop's colour at the top. */
 export function Backdrop() {
   const c = useColors();
+  // Registered when first rendered, so cards rendered after it on the same screen find it.
+  const [ref] = useState(newBackdrop);
+  useEffect(() => () => { const i = backdrops.indexOf(ref); if (i >= 0) backdrops.splice(i, 1); }, [ref]);
   const glows = [
-    { cx: '8%', cy: '6%', r: '55%', color: c.blobs[0] },
-    { cx: '100%', cy: '38%', r: '50%', color: c.blobs[1] },
-    { cx: '20%', cy: '98%', r: '55%', color: c.blobs[2] },
+    { cx: '0%', cy: '0%', r: '70%', color: c.blobs[0] },
+    { cx: '100%', cy: '8%', r: '55%', color: c.blobs[1] },
+    { cx: '50%', cy: '100%', r: '60%', color: c.blobs[2] },
   ];
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+  const art = (
+    <>
       <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
@@ -35,7 +49,20 @@ export function Backdrop() {
         </Defs>
         {glows.map((_, i) => <Rect key={i} x="0" y="0" width="100%" height="100%" fill={`url(#glow${i})`} />)}
       </Svg>
-    </View>
+    </>
+  );
+  return ANDROID_BLUR
+    ? <BlurTargetView ref={ref} style={StyleSheet.absoluteFill} pointerEvents="none">{art}</BlurTargetView>
+    : <View style={StyleSheet.absoluteFill} pointerEvents="none">{art}</View>;
+}
+
+/** Real blur behind a panel. On Android it blurs the screen's backdrop (Android 12+; older phones get plain frosted white). */
+export function Frost({ target, intensity = 40 }: { target?: TargetRef | null; intensity?: number }) {
+  const c = useColors();
+  if (ANDROID_BLUR && !target) return null;
+  return (
+    <BlurView intensity={intensity} tint={c.dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill}
+      {...(ANDROID_BLUR ? { blurTarget: target!, blurMethod: 'dimezisBlurViewSdk31Plus' as const, blurReductionFactor: 3 } : {})} />
   );
 }
 
@@ -68,16 +95,25 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
   );
 }
 
-/** Frosted glass panel. */
-export function Glass({ children, style, strong, padded = true }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; strong?: boolean; padded?: boolean }) {
+/**
+ * Frosted glass panel: blurs what is behind it, white on top, soft shadow; slides in when it first shows.
+ * Rows of long lists pass blur={false} (same look on white, smoother scrolling).
+ */
+export function Glass({ children, style, strong, padded = true, blur = true, appear = true }: {
+  children: React.ReactNode; style?: StyleProp<ViewStyle>; strong?: boolean; padded?: boolean; blur?: boolean; appear?: boolean;
+}) {
   const c = useColors();
-  return (
-    <View style={[s.glassWrap, { borderColor: c.border, shadowColor: c.dark ? '#000' : '#1e1b4b' }, style]}>
-      <BlurView intensity={Platform.OS === 'ios' ? 40 : 60} tint={c.dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: strong ? c.glassStrong : c.glass }]} />
+  const [target] = useState(() => backdrops[backdrops.length - 1] ?? null);
+  const panel = (
+    <View style={[s.glassWrap, { borderColor: c.border, boxShadow: c.shadow }, style]}>
+      <View style={[StyleSheet.absoluteFill, s.clip]}>
+        {blur ? <Frost target={target} /> : null}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: strong || !blur ? c.glassStrong : c.glass }]} />
+      </View>
       <View style={padded ? s.glassPad : undefined}>{children}</View>
     </View>
   );
+  return appear ? <Appear>{panel}</Appear> : panel;
 }
 
 export function T({ children, style, muted, size = 15, weight, numberOfLines, color }: {
@@ -107,11 +143,12 @@ export function Button({ title, onPress, icon, kind = 'primary', disabled, busy,
   const bg = kind === 'primary' ? c.brand : kind === 'danger' ? c.danger : c.glassStrong;
   const fg = kind === 'ghost' ? c.text : '#fff';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} disabled={disabled || busy}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: bg, borderColor: kind === 'ghost' ? c.border : bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}>
+    <PressScale accessibilityRole="button" accessibilityLabel={title} onPress={onPress} disabled={disabled || busy}
+      style={[s.btn, small && s.btnSmall, { backgroundColor: bg, borderColor: kind === 'ghost' ? c.border : bg, opacity: disabled ? 0.5 : 1 },
+        kind === 'primary' && !disabled ? { boxShadow: `0 6px 16px ${c.brand}40` } : kind === 'ghost' ? { boxShadow: c.shadowSmall } : null, style]}>
       {busy ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
       <Text style={{ color: fg, fontWeight: '700', fontSize: small ? 13 : 15 }}>{title}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -139,10 +176,10 @@ export function Field({ label, error, hint, style, ...props }: TextInputProps & 
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }}
-      style={[s.chip, { backgroundColor: active ? c.brand : c.glassStrong, borderColor: active ? c.brand : c.border }]}>
+    <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} scaleTo={0.93}
+      style={[s.chip, { backgroundColor: active ? c.brand : c.glassStrong, borderColor: active ? c.brand : c.border, boxShadow: active ? `0 4px 12px ${c.brand}38` : c.shadowSmall }]}>
       <Text style={{ color: active ? '#fff' : c.text, fontWeight: '600', fontSize: 13 }}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -209,7 +246,8 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
 
 const s = StyleSheet.create({
   pad: { padding: 16 },
-  glassWrap: { borderRadius: 20, borderWidth: 1, overflow: 'hidden', marginBottom: 12, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 0 },
+  glassWrap: { borderRadius: 20, borderWidth: 1, marginBottom: 12 },
+  clip: { borderRadius: 20, overflow: 'hidden' },
   glassPad: { padding: 16 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingHorizontal: 4 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 14, borderWidth: 1, paddingVertical: 13, paddingHorizontal: 18 },

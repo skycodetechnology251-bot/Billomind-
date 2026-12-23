@@ -58,7 +58,7 @@ export default function Bill() {
       <Backdrop />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={[st.search, { backgroundColor: colors.glassStrong, borderColor: colors.border }]}>
+          <View style={[st.search, { backgroundColor: colors.glassStrong, borderColor: colors.border, boxShadow: colors.shadowSmall }]}>
             <Ionicons name="search" size={18} color={colors.muted} />
             <TextInput value={q} onChangeText={setQ} placeholder="Search item, SKU or barcode" placeholderTextColor={colors.muted} onSubmitEditing={submitSearch}
               returnKeyType="search" autoCorrect={false} style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 10 }} accessibilityLabel="Search items" />
@@ -88,7 +88,7 @@ export default function Bill() {
             const inCart = cart.lines.find((l) => l.product.id === p.id);
             return (
               <Pressable onPress={() => add(p)} accessibilityRole="button" accessibilityLabel={`Add ${p.name}`} style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.8 : 1 }]}>
-                <Glass style={{ marginBottom: 10, borderColor: inCart ? colors.brand : colors.border, borderWidth: inCart ? 2 : 1 }}>
+                <Glass blur={false} style={{ marginBottom: 10, borderColor: inCart ? colors.brand : colors.border, borderWidth: inCart ? 2 : 1 }}>
                   {p.image ? <Image source={{ uri: p.image }} style={{ width: '100%', aspectRatio: 1.6, borderRadius: 12, marginBottom: 8 }} resizeMode="cover" /> : null}
                   <T weight="700" numberOfLines={2}>{p.name}</T>
                   {p.variant ? <T size={12} muted numberOfLines={1}>{p.variant}</T> : null}
