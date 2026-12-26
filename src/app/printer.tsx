@@ -50,7 +50,6 @@ export default function Printer() {
 
   return (
     <Screen>
-      <View style={{ height: 90 }} />
       {!native ? (
         <Glass style={{ borderColor: colors.warn }}>
           <T weight="700">Bluetooth printing needs the BilloMind app</T>

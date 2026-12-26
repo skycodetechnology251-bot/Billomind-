@@ -18,7 +18,6 @@ export default function Reports() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading && !!data}>
-      <View style={{ height: 90 }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {(Object.keys(RANGES) as (keyof typeof RANGES)[]).map((k) => <Chip key={k} label={RANGES[k]} active={range === k} onPress={() => setRange(k)} />)}
       </View>

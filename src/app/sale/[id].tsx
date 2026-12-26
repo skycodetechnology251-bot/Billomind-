@@ -35,14 +35,13 @@ export default function Sale() {
     }
   };
 
-  if (!sale) return <Screen><View style={{ height: 90 }} />{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
+  if (!sale) return <Screen>{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
   const inv = sale.invoice;
   const t = inv.totals;
 
   return (
     <Screen>
       <Stack.Screen options={{ title: sale.number }} />
-      <View style={{ height: 90 }} />
       {fresh ? <Glass style={{ borderColor: colors.good }}><T weight="700" color={colors.good}>Bill saved{sale.change ? ` · give back ${rupees(sale.change)}` : ''}</T></Glass> : null}
 
       <Glass strong>

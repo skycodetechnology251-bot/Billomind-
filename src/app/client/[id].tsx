@@ -32,13 +32,12 @@ export default function Client() {
     }
   };
 
-  if (!c) return <Screen><View style={{ height: 90 }} />{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
+  if (!c) return <Screen>{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
   const due = c.documents.reduce((s, d) => s + (d.kind === 'invoice' && !['cancelled', 'draft'].includes(d.status) ? d.due : 0), 0);
 
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: c.name }} />
-      <View style={{ height: 90 }} />
       <Glass strong>
         <T size={20} weight="800">{c.name}</T>
         <T muted>{[c.contact, c.phone, c.email].filter(Boolean).join(' · ')}</T>

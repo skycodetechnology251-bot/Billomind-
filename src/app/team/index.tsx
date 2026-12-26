@@ -20,7 +20,6 @@ export default function TeamScreen() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading && !!data}>
-      <View style={{ height: 90 }} />
       {error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}
       {!data && !error ? <Loading /> : null}
       {data ? (

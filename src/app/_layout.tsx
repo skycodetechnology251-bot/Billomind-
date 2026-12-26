@@ -74,6 +74,7 @@ function Navigator() {
           <Stack.Screen name="product/[id]" options={{ title: 'Product' }} />
           <Stack.Screen name="product/edit" options={{ presentation: 'modal', title: 'Product' }} />
           <Stack.Screen name="customers" options={{ title: 'Customers' }} />
+          <Stack.Screen name="billing" options={{ title: 'Plan and billing' }} />
           <Stack.Screen name="client/[id]" options={{ title: 'Client' }} />
           <Stack.Screen name="reports" options={{ title: 'Reports' }} />
           <Stack.Screen name="online/index" options={{ title: 'Online orders' }} />

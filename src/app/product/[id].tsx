@@ -94,13 +94,12 @@ export default function Product() {
     }
   };
 
-  if (!p) return <Screen><View style={{ height: 90 }} />{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
+  if (!p) return <Screen>{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
 
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: p.name, headerRight: () => can('products.manage') && !p.parent_id && !p.is_style
         ? <Button title="Edit" small kind="ghost" onPress={() => router.push({ pathname: '/product/edit', params: { id: p.id } })} /> : null }} />
-      <View style={{ height: 90 }} />
       {note ? (
         <Glass style={{ borderColor: 'rgba(245,158,11,0.5)' }}>
           <T weight="600" color={colors.warn}>{note}</T>

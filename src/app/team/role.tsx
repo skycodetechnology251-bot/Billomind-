@@ -14,8 +14,8 @@ export default function RoleForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { data, error, reload } = useApi<Team>('/mobile/team');
   const role = id && data ? data.roles.find((r) => String(r.id) === id) : undefined;
-  if (error && !data) return <Screen><View style={{ height: 90 }} /><ErrorNote message={error} onRetry={reload} /></Screen>;
-  if (!data) return <Screen><View style={{ height: 90 }} /><Loading /></Screen>;
+  if (error && !data) return <Screen><ErrorNote message={error} onRetry={reload} /></Screen>;
+  if (!data) return <Screen><Loading /></Screen>;
   return <Form key={role?.id ?? 'new'} team={data} role={role} />;
 }
 
@@ -44,7 +44,6 @@ function Form({ team, role }: { team: Team; role?: StaffRole }) {
   return (
     <Screen>
       <Stack.Screen options={{ title: role ? role.name : 'New role' }} />
-      <View style={{ height: 90 }} />
       {readOnly ? <Glass><T size={13} muted>Ready-made roles can{"'"}t be changed. Make your own role to pick exactly what someone can do.</T></Glass> : (
         <Glass><Field label="Role name" value={name} onChangeText={setName} placeholder="e.g. Kitchen, Delivery, Store keeper" maxLength={40} error={err?.field('name')} /></Glass>
       )}

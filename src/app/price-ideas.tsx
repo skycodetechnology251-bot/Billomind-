@@ -30,7 +30,6 @@ export default function PriceIdeas() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading && !!data}>
-      <View style={{ height: 90 }} />
       <T muted style={{ marginBottom: 10 }}>When another CrazyShoppe seller changes the price of the same product, BilloMind suggests a price that wins more customers or more profit. Prices include CrazyShoppe{"'"}s commission.</T>
       {msg ? <T weight="600" color={msg.ok ? colors.good : colors.danger} style={{ marginBottom: 10 }}>{msg.text}</T> : null}
       {error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}

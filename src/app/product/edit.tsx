@@ -187,7 +187,7 @@ export default function EditProduct() {
     }
   };
 
-  if (loading) return <Screen><View style={{ height: 70 }} /><Loading /></Screen>;
+  if (loading) return <Screen><Loading /></Screen>;
   const shown = photo ?? current;
   const units = Array.from(new Set([...spec.units, f.unit])).filter((u) => boot?.units[u]);
   const otherUnits = Object.keys(boot?.units ?? {}).filter((u) => !units.includes(u));
@@ -195,7 +195,6 @@ export default function EditProduct() {
   return (
     <Screen>
       <Stack.Screen options={{ title: editing ? 'Edit product' : spec.title }} />
-      <View style={{ height: 60 }} />
 
       {!editing && kinds.length > 1 ? (
         <Glass>

@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { Badge, ErrorNote, Glass, Screen, Section, T, TopBar } from '@/components/ui';
+import { Badge, Button, ErrorNote, Glass, Screen, Section, T, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { font } from '@/lib/fonts';
 import { dateTime, rupees, shortDate } from '@/lib/money';
@@ -22,7 +22,7 @@ const METHOD_COLOURS: Record<string, string> = { cash: '#16a34a', upi: '#7c3aed'
 /** Home: today at a glance, quick actions, what needs attention, and the latest bills. */
 export default function Home() {
   const { boot, colors, can } = useAuth();
-  const { data, error, loading, reload } = useApi<Dashboard>('/mobile/dashboard');
+  const { data, error, status, loading, reload } = useApi<Dashboard>('/mobile/dashboard');
   const { newOrders } = useOrderAlerts();
   // A new CrazyShoppe order arrived: refresh the numbers.
   useEffect(() => { if (newOrders) reload(); }, [newOrders]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -63,7 +63,14 @@ export default function Home() {
           ) : null}
         </Pressable>} />
     }>
-      {error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}
+      {error && !data && status === 402 ? (
+        // The plan has ended: renew here (owners and billing managers) instead of an error.
+        <Glass style={{ borderColor: colors.danger }}>
+          <T size={17} weight="800">Your BilloMind plan has ended</T>
+          <T muted style={{ marginTop: 4 }}>{can('billing.manage') ? 'Renew to keep billing. Pay with UPI, card or net banking on Razorpay.' : 'Ask the shop owner to renew the plan.'}</T>
+          {can('billing.manage') ? <Button title="Renew plan" icon="card-outline" onPress={() => router.push('/billing')} style={{ marginTop: 12 }} /> : null}
+        </Glass>
+      ) : error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}
       {!data && !error ? <HomeSkeleton /> : null}
       {data ? (
         <>
@@ -153,9 +160,12 @@ export default function Home() {
           </Section>
 
           {data.subscription && boot?.user.is_owner ? (
-            <T muted size={12} style={{ textAlign: 'center', marginTop: 8 }}>
-              {data.subscription.plan ?? 'Plan'}: {data.subscription.status}{data.subscription.ends_at ? ` · till ${shortDate(data.subscription.ends_at)}` : ''}
-            </T>
+            <Pressable onPress={can('billing.manage') ? () => router.push('/billing') : undefined} accessibilityRole={can('billing.manage') ? 'button' : undefined}>
+              <T muted size={12} style={{ textAlign: 'center', marginTop: 8 }}>
+                {data.subscription.plan ?? 'Plan'}: {data.subscription.status === 'trialing' ? 'free trial' : data.subscription.status}{data.subscription.ends_at ? ` · till ${shortDate(data.subscription.ends_at)}` : ''}
+                {can('billing.manage') ? <T size={12} weight="700" color={colors.brandText}>{'  ·  Plan and billing ›'}</T> : null}
+              </T>
+            </Pressable>
           ) : null}
         </>
       ) : null}

@@ -68,7 +68,6 @@ export default function Checkout() {
 
   return (
     <Screen edges={['bottom']}>
-      <View style={{ height: 56 }} />
       <Glass strong>
         <T muted>Amount to pay</T>
         <T size={36} weight="800">{rupees(total)}</T>

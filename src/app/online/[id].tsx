@@ -69,12 +69,11 @@ export default function OnlineOrder() {
     }
   };
 
-  if (!o) return <Screen><View style={{ height: 90 }} />{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
+  if (!o) return <Screen>{error ? <ErrorNote message={error} onRetry={reload} /> : <Loading />}</Screen>;
 
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: '#' + o.number, headerRight: () => <IconButton icon="refresh" label="Update from CrazyShoppe" onPress={refresh} color={colors.brandText} /> }} />
-      <View style={{ height: 90 }} />
       <Glass strong>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <T size={20} weight="800" style={{ flex: 1 }}>{rupees(o.total)}</T>

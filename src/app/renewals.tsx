@@ -32,7 +32,6 @@ export default function Renewals() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading && !!data}>
-      <View style={{ height: 90 }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {[7, 30, 60, 90].map((d) => <Chip key={d} label={`${d} days`} active={days === d} onPress={() => setDays(d)} />)}
       </View>

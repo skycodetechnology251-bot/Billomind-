@@ -13,8 +13,8 @@ export default function StaffForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { data, error, reload } = useApi<Team>('/mobile/team');
   const staff = id && data ? data.staff.find((s) => String(s.id) === id) : undefined;
-  if (error && !data) return <Screen><View style={{ height: 90 }} /><ErrorNote message={error} onRetry={reload} /></Screen>;
-  if (!data) return <Screen><View style={{ height: 90 }} /><Loading /></Screen>;
+  if (error && !data) return <Screen><ErrorNote message={error} onRetry={reload} /></Screen>;
+  if (!data) return <Screen><Loading /></Screen>;
   return <Form key={staff?.id ?? 'new'} team={data} staff={staff} />;
 }
 
@@ -52,7 +52,6 @@ function Form({ team, staff }: { team: Team; staff?: Staff }) {
   return (
     <Screen>
       <Stack.Screen options={{ title: staff ? staff.name : 'Add staff' }} />
-      <View style={{ height: 90 }} />
       {note ? <Glass><T color={colors.good} weight="600">{note}</T></Glass> : null}
       <Glass>
         <Field label="Name" value={f.name} onChangeText={(v) => set({ name: v })} error={err?.field('name')} />

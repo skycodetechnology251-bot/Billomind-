@@ -32,10 +32,11 @@ export default function More() {
           </Glass>
         </Section>
       ) : null}
-      {boot?.user.is_owner ? (
+      {boot?.user.is_owner || can('billing.manage') ? (
         <Section title="Owner">
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
-            <Row icon="people-circle-outline" title="Staff and roles" subtitle="Add staff, choose what each role can do" onPress={() => router.push('/team')} />
+            {can('billing.manage') ? <Row icon="card-outline" title="Plan and billing" subtitle="Your BilloMind plan · pay or renew with Razorpay" onPress={() => router.push('/billing')} /> : null}
+            {boot?.user.is_owner ? <Row icon="people-circle-outline" title="Staff and roles" subtitle="Add staff, choose what each role can do" onPress={() => router.push('/team')} /> : null}
           </Glass>
         </Section>
       ) : null}
