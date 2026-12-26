@@ -75,7 +75,7 @@ export function SearchBox({ value, onChangeText, placeholder, label, onSubmit, r
   const [focus, setFocus] = useState(false);
   return (
     <View style={[s.search, { backgroundColor: c.dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF', borderColor: focus ? c.brand : c.dark ? c.border : 'transparent' },
-      focus ? { boxShadow: `0 0 0 4px ${c.brand}26` } : { boxShadow: '0 1px 3px rgba(42,26,30,0.12)' }]}>
+      focus ? { boxShadow: `0 0 0 4px ${c.brand}26` } : { boxShadow: '0 1px 3px rgba(15,30,51,0.12)' }]}>
       <Icon name="search" size={20} color={c.muted} />
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={c.placeholder} autoCorrect={false}
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={onSubmit} returnKeyType="search"
@@ -206,14 +206,14 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} scaleTo={0.93}
       style={[s.chip, { backgroundColor: active ? (c.dark ? c.brandText : c.brand) : c.surface, borderColor: active ? (c.dark ? c.brandText : c.brand) : c.border }]}>
-      <Text style={[{ color: active ? (c.dark ? '#2A1A1E' : '#fff') : c.text, fontSize: 13 }, font('700')]}>{label}</Text>
+      <Text style={[{ color: active ? (c.dark ? '#0F1E33' : '#fff') : c.text, fontSize: 13 }, font('700')]}>{label}</Text>
     </PressScale>
   );
 }
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'good' | 'warn' | 'bad' | 'brand' }) {
   const c = useColors();
-  const map = { neutral: [c.neutralSoft, c.muted], good: ['rgba(56,142,60,0.14)', c.good], warn: [c.dark ? 'rgba(245,196,81,0.14)' : '#FFF4D9', c.warn], bad: ['rgba(186,26,26,0.12)', c.danger], brand: [c.brandChip, c.brandText] } as const;
+  const map = { neutral: [c.neutralSoft, c.muted], good: ['rgba(56,142,60,0.14)', c.good], warn: [c.dark ? 'rgba(255,212,59,0.14)' : '#FFF6D6', c.warn], bad: ['rgba(186,26,26,0.12)', c.danger], brand: [c.brandChip, c.brandText] } as const;
   const [bg, fg] = map[tone];
   return <View style={[s.badge, { backgroundColor: bg }]}><Text style={[{ color: fg, fontSize: 11 }, font('700')]}>{label}</Text></View>;
 }

@@ -5,13 +5,13 @@ import { storage } from './storage';
 import type { Theme } from './types';
 
 /**
- * BilloMind's look: red wine. The colours come from the admin's choice for the shop's type of business (Admin → Colours
- * on the website): a wine header, crimson main buttons and deep burgundy links and chips on a blush page.
+ * BilloMind's look: a navy header, yellow main buttons, green links and chips on a light blue page. The colours come
+ * from the admin's choice for the shop's type of business (Admin → Colours on the website).
  */
 export const DEFAULT_THEME: Theme = {
-  key: 'redwine', c50: '#FCF6F7', c100: '#F3E1E4', c500: '#8A3A4A', c600: '#6D2232', c700: '#521825', accent: '#A4243B',
-  accent_text: '#722F37', accent_soft: '#FBEFF1', dark_bg: '#0E0407', dark_surface: '#1C090D', dark_line: '#3F141D', dark_text: '#B18D91',
-  header: '#722F37', on_header: '#FFFFFF', cta: '#A4243B', on_cta: '#FFFFFF', bg: '#F9F1F2', deal: '#F5C451',
+  key: 'navy', c50: '#F3F9FE', c100: '#D7EBFA', c500: '#43A047', c600: '#2E7D32', c700: '#1B5E20', accent: '#FFC629',
+  accent_text: '#14365D', accent_soft: '#E3F1FC', dark_bg: '#08121F', dark_surface: '#0F1E33', dark_line: '#22395A', dark_text: '#8EC5F0',
+  header: '#14365D', on_header: '#FFFFFF', cta: '#FFC629', on_cta: '#10223B', bg: '#EEF6FC', deal: '#FFD43B',
 };
 
 export type Palette = ReturnType<typeof palette>;
@@ -23,65 +23,65 @@ export function palette(theme: Theme, dark: boolean) {
   // Older websites (before 1.14.3) send no header or button colours: work them out.
   const header = theme.header ?? theme.c600;
   const cta = theme.cta ?? theme.accent ?? theme.c500;
-  const deal = theme.deal ?? '#F5C451';
+  const deal = theme.deal ?? '#FFD43B';
   return {
     dark,
-    /** Deep burgundy: secondary buttons, chosen chips and links, with white text. */
+    /** Green: secondary buttons, chosen chips and links, with white text. */
     brand: theme.c600,
     brandStrong: theme.c700,
     brandSoft: dark ? hexA(nightText, 0.1) : theme.c50,
-    /** The chosen side-menu / tab background: light blush. */
+    /** The chosen tab background: light blue. */
     brandChip: dark ? hexA(nightText, 0.16) : theme.c100,
     /** Brand-coloured text that reads on the background (dark: a light tint). */
     brandText: dark ? nightText : theme.c600,
-    /** Main buttons (Pay, Buy now, offers): crimson, with white or dark text, whichever reads. */
+    /** Main buttons (Pay, Buy now, offers): yellow, with dark navy or white text, whichever reads. */
     cta,
     onCta: theme.on_cta ?? onColour(cta),
-    /** Deal badges: gold with dark text. */
+    /** Deal badges: bright yellow with dark text. */
     deal,
-    onDeal: '#2B1D00',
+    onDeal: '#10223B',
     /** Quiet neutrals: soft fills, placeholders and switch tracks. */
-    neutralSoft: dark ? 'rgba(255,255,255,0.08)' : '#F5ECED',
-    placeholder: dark ? '#9C8489' : '#8F777C',
-    track: dark ? '#4A2E35' : '#DCC6CA',
+    neutralSoft: dark ? 'rgba(255,255,255,0.08)' : '#EEF3F8',
+    placeholder: dark ? '#8C9DB0' : '#7C8DA2',
+    track: dark ? '#2C4466' : '#C9D6E3',
     /** Kept for older code: the main-button colour. */
     accent: cta,
     /** The header colour as text on white (made dark enough to read). */
-    accentText: dark ? nightText : (theme.accent_text ?? '#722F37'),
-    accentSoft: dark ? hexA(deal, 0.14) : (theme.accent_soft ?? '#FBEFF1'),
-    /** The header: wine with white text (night: a deep surface with a line of the header colour). */
+    accentText: dark ? nightText : (theme.accent_text ?? '#14365D'),
+    accentSoft: dark ? hexA(deal, 0.14) : (theme.accent_soft ?? '#E3F1FC'),
+    /** The header: navy with white text (night: a deep surface with a line of the header colour). */
     appBar: dark ? surface : header,
-    onAppBar: dark ? '#F5E9EB' : (theme.on_header ?? onColour(header)),
+    onAppBar: dark ? '#EAF2FA' : (theme.on_header ?? onColour(header)),
     appBarLine: header,
-    bg: dark ? night : (theme.bg ?? '#F9F1F2'),
+    bg: dark ? night : (theme.bg ?? '#EEF6FC'),
     surface: dark ? surface : '#FFFFFF',
-    text: dark ? '#F5E9EB' : '#2A1A1E',
-    muted: dark ? '#C2A9AE' : '#5E4A4F',
-    border: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.12)') : '#E6D3D6',
-    line: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.08)') : '#EEDFE1',
+    text: dark ? '#EAF2FA' : '#0F1E33',
+    muted: dark ? '#A9BACC' : '#4A5A70',
+    border: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.12)') : '#CFDDEA',
+    line: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.08)') : '#E1E9F1',
     glass: dark ? surface : '#FFFFFF',
     glassStrong: dark ? surface : '#FFFFFF',
     input: dark ? 'rgba(0,0,0,0.28)' : '#FFFFFF',
     danger: dark ? '#FFB4AB' : '#BA1A1A',
     good: dark ? '#8FD694' : '#388E3C',
-    warn: dark ? '#F5C451' : '#8A5A00',
-    // The page: plain light blush.
-    gradient: dark ? [night, night, night] as const : [theme.bg ?? '#F9F1F2', theme.bg ?? '#F9F1F2', theme.bg ?? '#F9F1F2'] as const,
+    warn: dark ? '#FFD43B' : '#8A5A00',
+    // The page: plain light blue.
+    gradient: dark ? [night, night, night] as const : [theme.bg ?? '#EEF6FC', theme.bg ?? '#EEF6FC', theme.bg ?? '#EEF6FC'] as const,
     blobs: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
     // Cards: 8px corners and a soft shadow.
     radius: 8,
     shadow: dark ? '0 2px 6px rgba(0,0,0,0.35)' : '0 2px 6px rgba(0,0,0,0.06)',
     shadowSmall: dark ? '0 1px 4px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.06)',
-    // The menu bar: white, the chosen tab on light blush.
+    // The menu bar: white, the chosen tab on light blue.
     bar: dark ? surface : '#FFFFFF',
-    barLine: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.1)') : '#E6D3D6',
+    barLine: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.1)') : '#CFDDEA',
     barPill: dark ? hexA(nightText, 0.16) : theme.c100,
   };
 }
 
 /** Dark brown text on light colours, white on dark ones: whichever reads better. */
 export function onColour(hex: string): string {
-  return contrast(hex, '#2B1D00') >= contrast(hex, '#FFFFFF') ? '#2B1D00' : '#FFFFFF';
+  return contrast(hex, '#10223B') >= contrast(hex, '#FFFFFF') ? '#10223B' : '#FFFFFF';
 }
 
 function luminance(hex: string): number {

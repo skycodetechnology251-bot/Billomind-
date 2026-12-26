@@ -3,8 +3,9 @@ import Constants from 'expo-constants';
 import React from 'react';
 import { View } from 'react-native';
 
-import { Button, Chip, Glass, Row, Screen, Section, T, TopBar } from '@/components/ui';
+import { Button, Chip, Glass, Row, Screen, Section, T, Toggle, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { setAddSound, useAddSound } from '@/lib/sound';
 import { setAppearance, useAppearance, type Appearance } from '@/lib/theme';
 
 const APPEARANCES: [Appearance, string][] = [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as phone']];
@@ -13,6 +14,7 @@ export default function More() {
   const { boot, can, signOut } = useAuth();
   const f = boot?.features;
   const appearance = useAppearance();
+  const sound = useAddSound();
   return (
     <Screen header={<TopBar title="More" subtitle={boot?.business.name} />}>
       <Section title="Business">
@@ -47,6 +49,7 @@ export default function More() {
               {APPEARANCES.map(([key, label]) => <Chip key={key} label={label} active={appearance === key} onPress={() => setAppearance(key)} />)}
             </View>
           </View>
+          <Toggle label="Sound when adding items" hint="A soft pop as an item goes on the bill (follows the silent switch)" value={sound} onChange={setAddSound} />
         </Glass>
       </Section>
       <Section title="Account">

@@ -122,7 +122,7 @@ export default function Bill() {
       {/* Phones: a bar with the total; tap it for the ticket. */}
       {!wide && cart.lines.length > 0 ? (
         <View style={[st.sheetWrap, { paddingBottom: insets.bottom + 62 }]}>
-          <View style={[st.sheet, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: '0 -2px 14px rgba(42,26,30,0.12)' }]}>
+          <View style={[st.sheet, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: '0 -2px 14px rgba(15,30,51,0.12)' }]}>
             {showTicket ? <View style={{ maxHeight: Math.max(320, height - insets.top - insets.bottom - 190) }}><Ticket colors={colors} compact /></View> : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Pressable onPress={() => setShowTicket(true)} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel="Show ticket">
@@ -148,7 +148,7 @@ function CraneChip({ label, on, onPress, colors }: { label: string; on: boolean;
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} scaleTo={0.94}
       style={[st.chip, { backgroundColor: on ? (colors.dark ? colors.brandText : colors.brand) : colors.surface, borderColor: on ? 'transparent' : colors.border }]}>
-      <T size={13} weight="700" color={on ? (colors.dark ? '#2A1A1E' : '#fff') : colors.text}>{label}</T>
+      <T size={13} weight="700" color={on ? (colors.dark ? '#0F1E33' : '#fff') : colors.text}>{label}</T>
     </PressScale>
   );
 }

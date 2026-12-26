@@ -26,7 +26,12 @@ export const storage = {
   async getJson<T>(key: string, fallback: T): Promise<T> {
     const raw = await this.get(key);
     if (!raw) return fallback;
-    try { return { ...fallback, ...JSON.parse(raw) } as T; } catch { return fallback; }
+    try {
+      const v = JSON.parse(raw) as unknown;
+      // Objects are merged over the defaults (new fields keep their default); plain values (true, 'dark') come back as saved.
+      const isObj = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
+      return (isObj(fallback) && isObj(v) ? { ...(fallback as object), ...(v as object) } : v) as T;
+    } catch { return fallback; }
   },
   async setJson(key: string, value: unknown): Promise<void> {
     await this.set(key, JSON.stringify(value));

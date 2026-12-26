@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { api } from './api';
 import { lineAmount } from './money';
 import type { ProductRow, Totals } from './types';
+import { playAddSound } from './sound';
 
 export type CartLine = { product: ProductRow; quantity: string; note?: string };
 export type CartCustomer = { name: string; phone: string; gstin: string; state: string };
@@ -45,6 +46,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const seq = useRef(0);
 
   const add = useCallback((p: ProductRow, quantity = 1) => {
+    playAddSound();
     setLines((ls) => {
       const i = ls.findIndex((l) => l.product.id === p.id);
       if (i >= 0) {
