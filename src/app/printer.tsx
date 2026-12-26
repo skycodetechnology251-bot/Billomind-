@@ -102,7 +102,7 @@ export default function Printer() {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 6 }}>
         <T style={{ flex: 1 }}>{label}</T>
-        <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel={label} />
+        <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand, false: colors.track }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel={label} />
       </View>
     );
   }

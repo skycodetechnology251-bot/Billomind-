@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback } from 'react';
 import { View } from 'react-native';
@@ -9,6 +8,7 @@ import { dateTime } from '@/lib/money';
 import { PressScale } from '@/lib/motion';
 import type { Team } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
+import { Icon } from '@/components/Icon';
 
 /** Staff and roles (shop owner only). */
 export default function TeamScreen() {
@@ -27,7 +27,7 @@ export default function TeamScreen() {
         <>
           <Glass>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-              <Ionicons name="shield-checkmark-outline" size={20} color={colors.brandText} />
+              <Icon name="shield-checkmark-outline" size={20} color={colors.brandText} />
               <T size={13} style={{ flex: 1 }}>{data.owner_only}</T>
             </View>
           </Glass>

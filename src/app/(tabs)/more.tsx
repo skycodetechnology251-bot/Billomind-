@@ -2,9 +2,8 @@ import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import React from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Chip, Glass, Row, Screen, Section, T } from '@/components/ui';
+import { Button, Chip, Glass, Row, Screen, Section, T, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { setAppearance, useAppearance, type Appearance } from '@/lib/theme';
 
@@ -12,13 +11,10 @@ const APPEARANCES: [Appearance, string][] = [['light', 'Light'], ['dark', 'Dark'
 
 export default function More() {
   const { boot, can, signOut } = useAuth();
-  const top = useSafeAreaInsets().top;
   const f = boot?.features;
   const appearance = useAppearance();
   return (
-    <Screen>
-      <View style={{ paddingTop: top + 4 }} />
-      <T size={24} weight="800" style={{ marginBottom: 6 }}>More</T>
+    <Screen header={<TopBar title="More" subtitle={boot?.business.name} />}>
       <Section title="Business">
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
           {can('sales.view') ? <Row icon="people-outline" title="Customers" subtitle={f?.it_services ? 'Shoppers and service clients with dues' : 'Who buys from you'} onPress={() => router.push('/customers')} /> : null}

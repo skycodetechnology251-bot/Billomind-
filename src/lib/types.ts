@@ -6,6 +6,8 @@ export type Permission = 'pos.use' | 'sales.create' | 'sales.view' | 'sales.refu
 export type Theme = {
   key: string; c50: string; c100: string; c500: string; c600: string; c700: string; accent: string | null;
   accent_text?: string; accent_soft?: string; dark_bg?: string; dark_surface?: string; dark_line?: string; dark_text?: string;
+  /** Website 1.14.3+: header and main-button colours with their text colours, page background, deal badges. */
+  header?: string; on_header?: string; cta?: string; on_cta?: string; bg?: string; deal?: string;
 };
 
 export type Bootstrap = {

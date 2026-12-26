@@ -1,19 +1,17 @@
-import { Ionicons } from '@expo/vector-icons';
 import { BlurTargetView, BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/lib/auth';
 import { font } from '@/lib/fonts';
 import { Appear, PressScale } from '@/lib/motion';
+import { Icon, type IconName } from './Icon';
 
-export type IconName = React.ComponentProps<typeof Ionicons>['name'];
+export type { IconName };
 
 // The backdrops on screen, newest last: a frosted card blurs the backdrop of its own screen (Android needs to be told which view).
 type TargetRef = React.RefObject<React.ComponentRef<typeof View> | null>;
@@ -25,33 +23,13 @@ function newBackdrop(): TargetRef {
   return r;
 }
 
-/** The background behind every screen: white, with a faint wash of the shop's colour at the top. */
+/** The background behind every screen: plain light sandal (deep brown at night). */
 export function Backdrop() {
   const c = useColors();
-  // Registered when first rendered, so cards rendered after it on the same screen find it.
+  // Registered when first rendered, so panels rendered after it on the same screen find it.
   const [ref] = useState(newBackdrop);
   useEffect(() => () => { const i = backdrops.indexOf(ref); if (i >= 0) backdrops.splice(i, 1); }, [ref]);
-  const glows = [
-    { cx: '0%', cy: '0%', r: '70%', color: c.blobs[0] },
-    { cx: '100%', cy: '8%', r: '55%', color: c.blobs[1] },
-    { cx: '50%', cy: '100%', r: '60%', color: c.blobs[2] },
-  ];
-  const art = (
-    <>
-      <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-        <Defs>
-          {glows.map((g, i) => (
-            <RadialGradient key={i} id={`glow${i}`} cx={g.cx} cy={g.cy} rx={g.r} ry={g.r} fx={g.cx} fy={g.cy} gradientUnits="objectBoundingBox">
-              <Stop offset="0" stopColor={g.color} stopOpacity={1} />
-              <Stop offset="1" stopColor={g.color} stopOpacity={0} />
-            </RadialGradient>
-          ))}
-        </Defs>
-        {glows.map((_, i) => <Rect key={i} x="0" y="0" width="100%" height="100%" fill={`url(#glow${i})`} />)}
-      </Svg>
-    </>
-  );
+  const art = <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]} />;
   return ANDROID_BLUR
     ? <BlurTargetView ref={ref} style={StyleSheet.absoluteFill} pointerEvents="none">{art}</BlurTargetView>
     : <View style={StyleSheet.absoluteFill} pointerEvents="none">{art}</View>;
@@ -67,6 +45,47 @@ export function Frost({ target, intensity = 40 }: { target?: TargetRef | null; i
   );
 }
 
+/**
+ * The yellow header at the top of a main screen: title in dark brown, optional buttons on the right and a row below it
+ * (search, chips). At night it is deep brown with a yellow line.
+ */
+export function TopBar({ title, subtitle, left, right, children, inset = true }: { title?: string; subtitle?: string; left?: React.ReactNode; right?: React.ReactNode; children?: React.ReactNode; inset?: boolean }) {
+  const c = useColors();
+  const top = useSafeAreaInsets().top;
+  return (
+    <View style={[s.topBar, { backgroundColor: c.appBar, paddingTop: (inset ? top : 0) + 10, boxShadow: c.dark ? `inset 0 -3px 0 ${c.appBarLine}` : '0 2px 6px rgba(0,0,0,0.06)' }]}>
+      {title ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+          {left}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {subtitle ? <T size={12} weight="500" color={c.onAppBar} style={{ opacity: 0.78 }} numberOfLines={1}>{subtitle}</T> : null}
+            <T size={22} weight="800" color={c.onAppBar} numberOfLines={1}>{title}</T>
+          </View>
+          {right}
+        </View>
+      ) : null}
+      {children ? <View style={{ marginTop: title ? 10 : 0 }}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** A white search pill (in the yellow header or on the page). */
+export function SearchBox({ value, onChangeText, placeholder, label, onSubmit, right }: { value: string; onChangeText: (v: string) => void; placeholder: string; label: string; onSubmit?: () => void; right?: React.ReactNode }) {
+  const c = useColors();
+  const [focus, setFocus] = useState(false);
+  return (
+    <View style={[s.search, { backgroundColor: c.dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF', borderColor: focus ? c.brand : c.dark ? c.border : 'transparent' },
+      focus ? { boxShadow: `0 0 0 4px ${c.brand}26` } : { boxShadow: '0 1px 3px rgba(42,26,30,0.12)' }]}>
+      <Icon name="search" size={20} color={c.muted} />
+      <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={c.placeholder} autoCorrect={false}
+        onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={onSubmit} returnKeyType="search"
+        style={[{ flex: 1, color: c.text, fontSize: 15, paddingVertical: 10 }, font('400')]} accessibilityLabel={label} />
+      {value ? <IconButton icon="close-circle" label="Clear search" onPress={() => onChangeText('')} size={18} color={c.muted} /> : null}
+      {right}
+    </View>
+  );
+}
+
 type ScreenProps = {
   children: React.ReactNode;
   scroll?: boolean;
@@ -75,9 +94,11 @@ type ScreenProps = {
   padded?: boolean;
   edges?: ('top' | 'bottom')[];
   footer?: React.ReactNode;
+  /** Shown above the content, outside the scroll (e.g. a TopBar). */
+  header?: React.ReactNode;
 };
 
-export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, edges = [], footer }: ScreenProps) {
+export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, edges = [], footer, header }: ScreenProps) {
   const c = useColors();
   const body = scroll ? (
     <ScrollView contentContainerStyle={[padded && s.pad, { paddingBottom: 32 }]} keyboardShouldPersistTaps="handled"
@@ -88,6 +109,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
+      {header}
       <SafeAreaView style={{ flex: 1 }} edges={edges}>
         {body}
         {footer}
@@ -97,20 +119,15 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
 }
 
 /**
- * Frosted glass panel: blurs what is behind it, white on top, soft shadow; slides in when it first shows.
- * Rows of long lists pass blur={false} (same look on white, smoother scrolling).
+ * A card: white, 8px corners, a sandal border and a soft shadow; rises in when it first shows.
+ * (blur and strong are kept for callers; cards are solid white in this look.)
  */
-export function Glass({ children, style, strong, padded = true, blur = true, appear = true }: {
+export function Glass({ children, style, padded = true, appear = true }: {
   children: React.ReactNode; style?: StyleProp<ViewStyle>; strong?: boolean; padded?: boolean; blur?: boolean; appear?: boolean;
 }) {
   const c = useColors();
-  const [target] = useState(() => backdrops[backdrops.length - 1] ?? null);
   const panel = (
-    <View style={[s.glassWrap, { borderColor: c.border, boxShadow: c.shadow }, style]}>
-      <View style={[StyleSheet.absoluteFill, s.clip]}>
-        {blur ? <Frost target={target} /> : null}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: strong || !blur ? c.glassStrong : c.glass }]} />
-      </View>
+    <View style={[s.glassWrap, { backgroundColor: c.surface, borderColor: c.border, boxShadow: c.shadow }, style]}>
       <View style={padded ? s.glassPad : undefined}>{children}</View>
     </View>
   );
@@ -139,18 +156,22 @@ export function Section({ title, right, children }: { title: string; right?: Rea
   );
 }
 
-type BtnProps = { title: string; onPress?: () => void; icon?: IconName; kind?: 'primary' | 'ghost' | 'danger'; disabled?: boolean; busy?: boolean; style?: StyleProp<ViewStyle>; small?: boolean };
+type BtnProps = { title: string; onPress?: () => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger'; disabled?: boolean; busy?: boolean; style?: StyleProp<ViewStyle>; small?: boolean };
 
+/**
+ * Pill buttons in Plus Jakarta Sans bold. primary: amber with dark brown text and a soft amber glow (Pay, Save, Buy now);
+ * secondary: sandalwood with white text; ghost: white with a sandal outline; danger: red.
+ */
 export function Button({ title, onPress, icon, kind = 'primary', disabled, busy, style, small }: BtnProps) {
   const c = useColors();
-  const bg = kind === 'primary' ? c.brand : kind === 'danger' ? c.danger : c.glassStrong;
-  const fg = kind === 'ghost' ? c.text : '#fff';
+  const bg = kind === 'primary' ? c.cta : kind === 'secondary' ? c.brand : kind === 'danger' ? (c.dark ? '#93000A' : c.danger) : c.surface;
+  const fg = kind === 'primary' ? c.onCta : kind === 'ghost' ? c.text : '#fff';
   return (
-    <PressScale accessibilityRole="button" accessibilityLabel={title} onPress={onPress} disabled={disabled || busy}
+    <PressScale accessibilityRole="button" accessibilityLabel={title} onPress={onPress} disabled={disabled || busy} scaleTo={0.96}
       style={[s.btn, small && s.btnSmall, { backgroundColor: bg, borderColor: kind === 'ghost' ? c.border : bg, opacity: disabled ? 0.5 : 1 },
-        kind === 'primary' && !disabled ? { boxShadow: `0 6px 16px ${c.brand}40` } : kind === 'ghost' ? { boxShadow: c.shadowSmall } : null, style]}>
-      {busy ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
-      <Text style={[{ color: fg, fontSize: small ? 12 : 14, letterSpacing: 0.6, textTransform: 'uppercase' }, font('700')]}>{title}</Text>
+        kind === 'primary' && !disabled ? { boxShadow: `0 4px 14px ${c.cta}55` } : null, style]}>
+      {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={small ? 16 : 20} color={fg} /> : null}
+      <Text style={[{ color: fg, fontSize: small ? 13 : 15 }, font('700')]}>{title}</Text>
     </PressScale>
   );
 }
@@ -159,18 +180,22 @@ export function IconButton({ icon, onPress, label, color, size = 22 }: { icon: I
   const c = useColors();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={10} style={({ pressed }) => [s.iconBtn, { opacity: pressed ? 0.6 : 1 }]}>
-      <Ionicons name={icon} size={size} color={color ?? c.text} />
+      <Icon name={icon} size={size} color={color ?? c.text} />
     </Pressable>
   );
 }
 
-export function Field({ label, error, hint, style, ...props }: TextInputProps & { label?: string; error?: string; hint?: string }) {
+/** A text box: white, 8px corners, sandal border; on focus a brown border and a soft brown ring. */
+export function Field({ label, error, hint, style, onFocus, onBlur, ...props }: TextInputProps & { label?: string; error?: string; hint?: string }) {
   const c = useColors();
+  const [focus, setFocus] = useState(false);
   return (
     <View style={{ marginBottom: 12 }}>
-      {label ? <T size={13} weight="600" style={{ marginBottom: 6 }}>{label}</T> : null}
-      <TextInput placeholderTextColor={c.muted} accessibilityLabel={label} {...props}
-        style={[s.input, { backgroundColor: c.input, borderColor: error ? c.danger : c.line, color: c.text }, font('500'), style]} />
+      {label ? <T size={13} weight="700" style={{ marginBottom: 6 }}>{label}</T> : null}
+      <TextInput placeholderTextColor={c.placeholder} accessibilityLabel={label} {...props}
+        onFocus={(e) => { setFocus(true); onFocus?.(e); }} onBlur={(e) => { setFocus(false); onBlur?.(e); }}
+        style={[s.input, { backgroundColor: c.input, borderColor: error ? c.danger : focus ? c.brand : c.border, color: c.text },
+          focus ? { boxShadow: `0 0 0 4px ${c.brand}26` } : null, font('400'), style]} />
       {error ? <T size={12} color={c.danger} style={{ marginTop: 4 }}>{error}</T> : hint ? <T size={12} muted style={{ marginTop: 4 }}>{hint}</T> : null}
     </View>
   );
@@ -180,15 +205,15 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   const c = useColors();
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} scaleTo={0.93}
-      style={[s.chip, { backgroundColor: active ? c.brand : c.glassStrong, borderColor: active ? c.brand : c.border, boxShadow: active ? `0 4px 12px ${c.brand}38` : c.shadowSmall }]}>
-      <Text style={[{ color: active ? '#fff' : c.text, fontSize: 13 }, font('600')]}>{label}</Text>
+      style={[s.chip, { backgroundColor: active ? (c.dark ? c.brandText : c.brand) : c.surface, borderColor: active ? (c.dark ? c.brandText : c.brand) : c.border }]}>
+      <Text style={[{ color: active ? (c.dark ? '#2A1A1E' : '#fff') : c.text, fontSize: 13 }, font('700')]}>{label}</Text>
     </PressScale>
   );
 }
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'good' | 'warn' | 'bad' | 'brand' }) {
   const c = useColors();
-  const map = { neutral: [c.glassStrong, c.muted], good: ['rgba(16,185,129,0.16)', c.good], warn: ['rgba(245,158,11,0.18)', c.warn], bad: ['rgba(220,38,38,0.14)', c.danger], brand: [c.brandSoft, c.brand] } as const;
+  const map = { neutral: [c.neutralSoft, c.muted], good: ['rgba(56,142,60,0.14)', c.good], warn: [c.dark ? 'rgba(245,196,81,0.14)' : '#FFF4D9', c.warn], bad: ['rgba(186,26,26,0.12)', c.danger], brand: [c.brandChip, c.brandText] } as const;
   const [bg, fg] = map[tone];
   return <View style={[s.badge, { backgroundColor: bg }]}><Text style={[{ color: fg, fontSize: 11 }, font('700')]}>{label}</Text></View>;
 }
@@ -198,13 +223,13 @@ export function Row({ title, subtitle, right, onPress, icon, image }: { title: s
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
       style={({ pressed }) => [s.row, { borderBottomColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
-      {image ?? (icon ? <View style={[s.rowIcon, { backgroundColor: c.brandSoft }]}><Ionicons name={icon} size={18} color={c.brandText} /></View> : null)}
+      {image ?? (icon ? <View style={[s.rowIcon, { backgroundColor: c.brandSoft }]}><Icon name={icon} size={18} color={c.brandText} /></View> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         <T weight="600" numberOfLines={1}>{title}</T>
         {subtitle ? <T size={13} muted numberOfLines={2}>{subtitle}</T> : null}
       </View>
       {right}
-      {onPress ? <Ionicons name="chevron-forward" size={16} color={c.muted} /> : null}
+      {onPress ? <Icon name="chevron-forward" size={16} color={c.muted} /> : null}
     </Pressable>
   );
 }
@@ -213,7 +238,7 @@ export function Empty({ icon, title, text, action }: { icon: IconName; title: st
   const c = useColors();
   return (
     <View style={{ alignItems: 'center', paddingVertical: 36, gap: 8 }}>
-      <Ionicons name={icon} size={40} color={c.muted} />
+      <Icon name={icon} size={40} color={c.muted} />
       <T weight="700" size={16}>{title}</T>
       {text ? <T muted style={{ textAlign: 'center', maxWidth: 300 }}>{text}</T> : null}
       {action}
@@ -229,7 +254,7 @@ export function Loading() {
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const c = useColors();
   return (
-    <Glass style={{ borderColor: 'rgba(220,38,38,0.35)' }}>
+    <Glass style={{ borderColor: 'rgba(186,26,26,0.35)' }}>
       <T color={c.danger} weight="600">{message}</T>
       {onRetry ? <Button title="Try again" kind="ghost" small onPress={onRetry} style={{ marginTop: 10, alignSelf: 'flex-start' }} /> : null}
     </Glass>
@@ -249,7 +274,7 @@ export function Toggle({ label, value, onChange, hint, disabled }: { label: stri
         {hint ? <T size={12} muted style={{ marginTop: 2 }}>{hint}</T> : null}
       </View>
       <Switch value={value} onValueChange={onChange} disabled={disabled} accessibilityLabel={label}
-        trackColor={{ true: c.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" />
+        trackColor={{ true: c.brand, false: c.track }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor={c.track} />
     </View>
   );
 }
@@ -267,16 +292,17 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
 
 const s = StyleSheet.create({
   pad: { padding: 16 },
-  glassWrap: { borderRadius: 20, borderWidth: 1, marginBottom: 12 },
-  clip: { borderRadius: 20, overflow: 'hidden' },
+  topBar: { paddingHorizontal: 16, paddingBottom: 12 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, borderWidth: 1, paddingHorizontal: 14 },
+  glassWrap: { borderRadius: 8, borderWidth: 1, marginBottom: 12 },
   glassPad: { padding: 16 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingHorizontal: 4 },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 14, borderWidth: 1, paddingVertical: 13, paddingHorizontal: 18 },
-  btnSmall: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, borderWidth: 1, paddingVertical: 13, paddingHorizontal: 22 },
+  btnSmall: { paddingVertical: 8, paddingHorizontal: 14 },
   iconBtn: { padding: 6 },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: Platform.OS === 'ios' ? 13 : 10, fontSize: 16 },
+  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: Platform.OS === 'ios' ? 13 : 10, fontSize: 16 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, marginRight: 8, marginBottom: 8 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, alignSelf: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  rowIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

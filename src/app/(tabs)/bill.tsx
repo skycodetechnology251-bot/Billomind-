@@ -1,11 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Backdrop, Empty, ErrorNote, Field, IconButton, Loading, T } from '@/components/ui';
+import { Backdrop, Empty, ErrorNote, Field, IconButton, Loading, SearchBox, T, TopBar } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
@@ -14,6 +13,7 @@ import { rupees, toPaise, paiseToInput, lineAmount } from '@/lib/money';
 import { PressScale } from '@/lib/motion';
 import type { Page, ProductRow } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
+import { Icon } from '@/components/Icon';
 
 type Colors = ReturnType<typeof useAuth>['colors'];
 const FAV = '__fav';
@@ -83,7 +83,7 @@ export default function Bill() {
           <Pressable onPress={() => setNote(null)} accessibilityRole="button" accessibilityLabel="Dismiss note"
             style={[st.note, { backgroundColor: colors.accentSoft }]}>
             <T size={13} color={colors.accentText} style={{ flex: 1 }}>{note}</T>
-            <Ionicons name="close" size={16} color={colors.accentText} />
+            <Icon name="close" size={16} color={colors.accentText} />
           </Pressable>
         ) : null}
       </View>
@@ -101,19 +101,14 @@ export default function Bill() {
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
-      {/* Material top app bar */}
-      <View style={[st.bar, { backgroundColor: colors.appBar, paddingTop: insets.top + 10 }]}>
-        <View style={st.search}>
-          <Ionicons name="search" size={18} color="rgba(255,255,255,0.85)" />
-          <TextInput value={q} onChangeText={setQ} placeholder="Scan barcode or search item, SKU" placeholderTextColor="rgba(255,255,255,0.7)" onSubmitEditing={submitSearch}
-            returnKeyType="search" autoCorrect={false} style={[{ flex: 1, color: '#fff', fontSize: 15, paddingVertical: 10 }, font('500')]} accessibilityLabel="Search items" />
-          {q ? <IconButton icon="close-circle" label="Clear search" onPress={() => setQ('')} size={18} color="rgba(255,255,255,0.85)" /> : null}
-        </View>
-        <Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'bill' } })} accessibilityRole="button" accessibilityLabel="Scan barcode"
-          style={st.scan}>
-          <Ionicons name="barcode-outline" size={24} color="#fff" />
-        </Pressable>
-      </View>
+      {/* Yellow header: search (or type / paste a barcode) and the camera scanner */}
+      <TopBar>
+        <SearchBox value={q} onChangeText={setQ} placeholder="Scan barcode or search item, SKU" label="Search items" onSubmit={submitSearch}
+          right={<Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'bill' } })} accessibilityRole="button" accessibilityLabel="Scan barcode"
+            style={[st.scan, { backgroundColor: colors.brand }]}>
+            <Icon name="barcode-outline" size={22} color="#fff" />
+          </Pressable>} />
+      </TopBar>
 
       {wide ? (
         <View style={{ flex: 1, flexDirection: 'row' }}>
@@ -127,12 +122,12 @@ export default function Bill() {
       {/* Phones: a bar with the total; tap it for the ticket. */}
       {!wide && cart.lines.length > 0 ? (
         <View style={[st.sheetWrap, { paddingBottom: insets.bottom + 62 }]}>
-          <View style={[st.sheet, { backgroundColor: colors.surface, boxShadow: colors.shadow }]}>
+          <View style={[st.sheet, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: '0 -2px 14px rgba(42,26,30,0.12)' }]}>
             {showTicket ? <View style={{ maxHeight: Math.max(320, height - insets.top - insets.bottom - 190) }}><Ticket colors={colors} compact /></View> : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Pressable onPress={() => setShowTicket(true)} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel="Show ticket">
                   <T size={12} muted>{count} item(s) · view ticket ▴{cart.previewing ? ' · updating…' : ''}</T>
-                  <T size={24} weight="800" color={colors.accentText}>{rupees(total)}</T>
+                  <T size={24} weight="800">{rupees(total)}</T>
                 </Pressable>
                 <PayButton total={total} colors={colors} />
               </View>
@@ -152,9 +147,8 @@ export default function Bill() {
 function CraneChip({ label, on, onPress, colors }: { label: string; on: boolean; onPress: () => void; colors: Colors }) {
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} scaleTo={0.94}
-      style={[st.chip, { backgroundColor: on ? colors.brandChip : colors.surface, borderColor: on ? colors.brandChip : colors.border }]}>
-      {on ? <Ionicons name="checkmark" size={14} color={colors.brandText} /> : null}
-      <T size={13} weight="600" color={on ? colors.brandText : colors.text}>{label}</T>
+      style={[st.chip, { backgroundColor: on ? (colors.dark ? colors.brandText : colors.brand) : colors.surface, borderColor: on ? 'transparent' : colors.border }]}>
+      <T size={13} weight="700" color={on ? (colors.dark ? '#2A1A1E' : '#fff') : colors.text}>{label}</T>
     </PressScale>
   );
 }
@@ -164,20 +158,20 @@ function ItemCard({ p, qty, onPress, colors, w }: { p: ProductRow; qty?: string;
   const initials = p.name.split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase();
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add ${p.name}`} scaleTo={0.96} outerStyle={{ width: w }}
-      style={[st.card, { backgroundColor: colors.surface, borderColor: qty ? colors.brand : colors.border, borderWidth: qty ? 2 : 1, boxShadow: colors.shadowSmall }]}>
+      style={[st.card, { backgroundColor: colors.surface, borderColor: qty ? colors.brand : colors.border, borderWidth: qty ? 2 : 1, boxShadow: colors.shadow }]}>
       <View style={[st.photo, { backgroundColor: colors.brandSoft }]}>
         {p.image ? <Image source={{ uri: p.image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           : <T size={26} weight="800" color={colors.brandText}>{initials}</T>}
-        {qty ? <View style={[st.qty, { backgroundColor: colors.accent }]}><T size={12} weight="800" color="#fff">{qty}</T></View> : null}
+        {qty ? <View style={[st.qty, { backgroundColor: colors.deal }]}><T size={12} weight="800" color={colors.onDeal}>{qty}</T></View> : null}
       </View>
       <View style={{ padding: 10, gap: 2 }}>
         <T weight="700" numberOfLines={2}>{p.name}</T>
         {p.variant ? <T size={12} muted numberOfLines={1}>{p.variant}</T> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, gap: 6 }}>
-          <T weight="800" color={colors.brandText}>{rupees(p.price)}</T>
+          <T weight="800">{rupees(p.price)}</T>
           {p.stock !== null ? (
-            <View style={[st.badge, { backgroundColor: out || p.low ? colors.accentSoft : colors.brandSoft }]}>
-              <T size={10} weight="700" color={out || p.low ? colors.accentText : colors.muted}>{out ? 'Out' : `${p.stock} left`}</T>
+            <View style={[st.badge, { backgroundColor: out ? 'rgba(186,26,26,0.1)' : p.low ? colors.accentSoft : colors.brandSoft }]}>
+              <T size={10} weight="700" color={out ? colors.danger : p.low ? colors.accentText : colors.muted}>{out ? 'Out' : `${p.stock} left`}</T>
             </View>
           ) : null}
         </View>
@@ -191,9 +185,9 @@ function PayButton({ total, colors, full }: { total: number; colors: Colors; ful
   const { boot } = useAuth();
   return (
     <PressScale onPress={() => router.push('/checkout')} disabled={!boot} accessibilityRole="button" accessibilityLabel={`Pay and complete, ${rupees(total)}`}
-      outerStyle={full ? { alignSelf: 'stretch' } : undefined} style={[st.pay, { backgroundColor: colors.accent, boxShadow: `0 6px 16px ${colors.accent}55` }]}>
-      <Ionicons name="card-outline" size={18} color="#fff" />
-      <T size={14} weight="800" color="#fff" style={{ letterSpacing: 0.6, textTransform: 'uppercase' }}>{full ? `Pay & complete · ${rupees(total)}` : 'Pay & complete'}</T>
+      outerStyle={full ? { alignSelf: 'stretch' } : undefined} style={[st.pay, { backgroundColor: colors.cta, boxShadow: `0 4px 14px ${colors.cta}55` }]}>
+      <Icon name="card-outline" size={20} color={colors.onCta} />
+      <T size={15} weight="800" color={colors.onCta}>{full ? `Pay & complete · ${rupees(total)}` : 'Pay & complete'}</T>
     </PressScale>
   );
 }
@@ -216,7 +210,7 @@ function Ticket({ colors, compact }: { colors: Colors; compact?: boolean }) {
           <T size={17} weight="800">Ticket</T>
           <T size={12} muted numberOfLines={1}>{who}</T>
         </View>
-        {cart.lines.length ? <IconButton icon="trash-outline" label="Void ticket" onPress={() => cart.clear()} color={colors.accentText} /> : null}
+        {cart.lines.length ? <IconButton icon="trash-outline" label="Void ticket" onPress={() => cart.clear()} color={colors.danger} /> : null}
       </View>
       <ScrollView style={{ flexGrow: compact ? 0 : 1, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
         {cart.lines.length === 0 ? <T muted style={{ paddingVertical: 24, textAlign: 'center' }}>Tap an item to add it.</T> : null}
@@ -228,18 +222,18 @@ function Ticket({ colors, compact }: { colors: Colors; compact?: boolean }) {
             </View>
             <View style={st.stepper}>
               <Pressable onPress={() => step(l.product.id, l.quantity, -1)} accessibilityRole="button" accessibilityLabel={`One less ${l.product.name}`}
-                style={[st.round, { borderColor: colors.border }]}><Ionicons name="remove" size={16} color={colors.text} /></Pressable>
+                style={[st.round, { borderColor: colors.border }]}><Icon name="remove" size={16} color={colors.text} /></Pressable>
               <TextInput value={l.quantity} onChangeText={(v) => cart.setQty(l.product.id, v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad"
                 style={[st.qtyIn, { color: colors.text }, font('700')]} accessibilityLabel={`Quantity of ${l.product.name}`} />
               <Pressable onPress={() => step(l.product.id, l.quantity, 1)} accessibilityRole="button" accessibilityLabel={`One more ${l.product.name}`}
-                style={[st.round, { backgroundColor: colors.brand, borderColor: colors.brand }]}><Ionicons name="add" size={16} color="#fff" /></Pressable>
+                style={[st.round, { backgroundColor: colors.brand, borderColor: colors.brand }]}><Icon name="add" size={16} color="#fff" /></Pressable>
             </View>
             <T weight="700" style={{ minWidth: 72, textAlign: 'right' }}>{rupees(lineAmount(l.product.price, l.quantity))}</T>
           </View>
         ))}
         {cart.lines.length ? (
           <Pressable onPress={() => setDetails(!details)} accessibilityRole="button" style={{ paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name={details ? 'chevron-up' : 'person-add-outline'} size={16} color={colors.brandText} />
+            <Icon name={details ? 'chevron-up' : 'person-add-outline'} size={16} color={colors.brandText} />
             <T size={13} weight="700" color={colors.brandText}>{details ? 'Hide customer and discount' : 'Customer, discount'}</T>
           </Pressable>
         ) : null}
@@ -260,7 +254,7 @@ function Ticket({ colors, compact }: { colors: Colors; compact?: boolean }) {
           {t?.round_off ? <Sum label="Round off" value={rupees(t.round_off)} /> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4, marginBottom: 10 }}>
             <T size={16} weight="700">Total{cart.previewing ? ' …' : ''}</T>
-            <T size={28} weight="800" color={colors.accentText}>{rupees(total)}</T>
+            <T size={28} weight="800">{rupees(total)}</T>
           </View>
           <PayButton total={total} colors={colors} full />
         </View>
@@ -279,22 +273,20 @@ function Sum({ label, value, color }: { label: string; value: string; color?: st
 }
 
 const st = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 12 },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 24, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.16)' },
-  scan: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, height: 34 },
+  scan: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, height: 36 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, padding: 10, marginTop: 10 },
-  card: { borderRadius: 12, overflow: 'hidden', marginBottom: 12 },
+  card: { borderRadius: 8, overflow: 'hidden', marginBottom: 12 },
   photo: { aspectRatio: 1.5, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   qty: { position: 'absolute', top: 8, right: 8, minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   badge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   side: { width: 380, borderLeftWidth: StyleSheet.hairlineWidth, padding: 16 },
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  sheet: { marginHorizontal: 10, borderRadius: 16, padding: 14 },
+  sheet: { marginHorizontal: 10, borderRadius: 12, padding: 14, borderWidth: 1 },
   ticketHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   round: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   qtyIn: { width: 40, textAlign: 'center', paddingVertical: 2, fontSize: 15 },
-  pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 16, height: 50 },
+  pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 18, height: 52 },
 });

@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -13,6 +12,7 @@ import { useCart } from '@/lib/cart';
 import { rupees } from '@/lib/money';
 import { scanBus } from '@/lib/scanBus';
 import type { ProductRow } from '@/lib/types';
+import { Icon } from '@/components/Icon';
 
 /**
  * Barcode / QR scanner. mode=bill: each scan adds the item to the bill (keeps scanning).
@@ -93,8 +93,8 @@ export default function Scan() {
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'qr'] }} />
       <View style={[st.frame, { borderColor: colors.accent }]} pointerEvents="none" />
       <View style={{ position: 'absolute', top: insets.top + 10, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Pressable onPress={() => router.back()} style={st.round} accessibilityLabel="Close scanner"><Ionicons name="close" size={26} color="#fff" /></Pressable>
-        <Pressable onPress={() => setTorch(!torch)} style={st.round} accessibilityLabel="Torch"><Ionicons name={torch ? 'flash' : 'flash-outline'} size={24} color="#fff" /></Pressable>
+        <Pressable onPress={() => router.back()} style={st.round} accessibilityLabel="Close scanner"><Icon name="close" size={26} color="#fff" /></Pressable>
+        <Pressable onPress={() => setTorch(!torch)} style={st.round} accessibilityLabel="Torch"><Icon name={torch ? 'flash' : 'flash-outline'} size={24} color="#fff" /></Pressable>
       </View>
       <View style={{ position: 'absolute', bottom: insets.bottom + 20, left: 16, right: 16 }}>
         <Glass strong>

@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -12,6 +11,7 @@ import { KINDS, kindOf, kindsFor, type Kind } from '@/lib/productKinds';
 import { scanBus } from '@/lib/scanBus';
 import type { Bootstrap, ProductDetail, WebField, WebsiteOutcome } from '@/lib/types';
 import { appendForm, attributesPayload, effectiveCategory, formValues, missingRequired, variantsFor, type AttrValue } from '@/lib/webFields';
+import { Icon } from '@/components/Icon';
 
 type Form = {
   name: string; sku: string; barcode: string; category_id: number | null; unit: string; sale_price: string; mrp: string; cost_price: string;
@@ -211,7 +211,7 @@ export default function EditProduct() {
         <Glass>
           <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
             {shown ? <Image source={{ uri: shown }} style={{ width: 84, height: 84, borderRadius: 16 }} />
-              : <View style={{ width: 84, height: 84, borderRadius: 16, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={30} color={colors.brandText} /></View>}
+              : <View style={{ width: 84, height: 84, borderRadius: 16, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="image-outline" size={30} color={colors.brandText} /></View>}
             <View style={{ flex: 1, gap: 8 }}>
               <Button title="Take photo" icon="camera-outline" small kind="ghost" onPress={() => pick(true)} />
               <Button title="From gallery" icon="images-outline" small kind="ghost" onPress={() => pick(false)} />
@@ -311,7 +311,7 @@ export default function EditProduct() {
               placeholder={kind === 'cafe' ? 'Packed items only; blank: made for you' : 'Scan it, or blank: made for you'} error={err?.field('barcode')} /></View>
             <Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'field' } })} accessibilityRole="button" accessibilityLabel="Scan barcode"
               style={{ marginBottom: 12, height: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.brand, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', boxShadow: `0 6px 16px ${colors.brand}40` }}>
-              <Ionicons name="barcode-outline" size={22} color="#fff" />
+              <Icon name="barcode-outline" size={22} color="#fff" />
               <T color="#fff" weight="700" size={14}>Scan</T>
             </Pressable>
           </View>
@@ -319,7 +319,7 @@ export default function EditProduct() {
         {dupe && spec.barcode && !style ? (
           <Pressable onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(dupe.id) } })} accessibilityRole="link"
             style={{ marginTop: -4, marginBottom: 12, flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: 12, backgroundColor: 'rgba(245,158,11,0.12)' }}>
-            <Ionicons name="alert-circle-outline" size={18} color={colors.warn} />
+            <Icon name="alert-circle-outline" size={18} color={colors.warn} />
             <T size={13} color={colors.warn} style={{ flex: 1 }}>Barcode {dupe.code} is already on “{dupe.name}”. Tap to open it.</T>
           </Pressable>
         ) : null}
@@ -380,7 +380,7 @@ export default function EditProduct() {
                   <View style={{ flex: 1 }}><Field label="Price each (₹)" value={t.price} keyboardType="decimal-pad" onChangeText={(v) => setBulk(i, { price: v })}
                     error={webErrs[`bulk_prices.${i}.price`]} /></View>
                   <Pressable accessibilityLabel="Remove this price" onPress={() => setF((x) => ({ ...x, bulk_touched: true, bulk: x.bulk.filter((_, j) => j !== i) }))}
-                    style={{ marginBottom: 14, padding: 8 }}><Ionicons name="trash-outline" size={20} color={colors.danger} /></Pressable>
+                    style={{ marginBottom: 14, padding: 8 }}><Icon name="trash-outline" size={20} color={colors.danger} /></Pressable>
                 </View>
               ))}
               {webErrs.bulk_prices ? <T size={12} color={colors.danger} style={{ marginBottom: 6 }}>{webErrs.bulk_prices}</T> : null}
@@ -404,7 +404,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
       <T style={{ flex: 1 }}>{label}</T>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel={label} />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand, false: colors.track }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel={label} />
     </View>
   );
 }

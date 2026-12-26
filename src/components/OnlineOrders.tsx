@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
-import { Backdrop, Badge, Chip, Empty, ErrorNote, Glass, Loading, T } from '@/components/ui';
+import { Backdrop, Badge, Chip, Empty, ErrorNote, Glass, Loading, T, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { dateTime, rupees } from '@/lib/money';
 import { useOrderAlerts } from '@/lib/orderAlerts';
@@ -37,11 +37,11 @@ export function OnlineOrders({ top, title }: { top: number; title?: string }) {
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
+      {title ? <TopBar title={title} /> : null}
       <FlatList data={data?.data ?? []} keyExtractor={(o) => String(o.id)} refreshing={pulling || (loading && !data)} onRefresh={fetchNow}
-        contentContainerStyle={{ padding: 16, paddingTop: top, paddingBottom: 100 }}
+        contentContainerStyle={{ padding: 16, paddingTop: title ? 12 : top, paddingBottom: 100 }}
         ListHeaderComponent={
           <View>
-            {title ? <T size={24} weight="800" style={{ marginBottom: 10 }}>{title}</T> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 2 }}>
               {(Object.keys(FILTERS) as (keyof typeof FILTERS)[]).map((k) => (
                 <Chip key={k} label={FILTERS[k] + (k !== 'all' && count(k) ? ` (${count(k)})` : '')} active={status === k} onPress={() => setStatus(k)} />

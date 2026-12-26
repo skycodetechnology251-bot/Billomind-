@@ -1,10 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, Pressable, View } from 'react-native';
 
-import { Backdrop, Badge, Chip, Empty, ErrorNote, Glass, Loading, T } from '@/components/ui';
+import { Backdrop, Badge, Chip, Empty, ErrorNote, Glass, Loading, SearchBox, T, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { dateTime, rupees } from '@/lib/money';
 import type { Page, SaleRow } from '@/lib/types';
@@ -14,7 +12,6 @@ const RANGES = { today: 'Today', week: '7 days', all: 'All' } as const;
 
 export default function Sales() {
   const { colors } = useAuth();
-  const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const [range, setRange] = useState<keyof typeof RANGES>('today');
   const [now] = useState(() => Date.now());
@@ -25,14 +22,11 @@ export default function Sales() {
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
-      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
-        <T size={24} weight="800" style={{ marginBottom: 10 }}>Bills</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, boxShadow: colors.shadowSmall, borderRadius: 14, paddingHorizontal: 12 }}>
-          <Ionicons name="search" size={18} color={colors.muted} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Bill no., customer or phone" placeholderTextColor={colors.muted}
-            style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 10 }} accessibilityLabel="Search bills" />
-        </View>
-        <View style={{ flexDirection: 'row', marginTop: 10, alignItems: 'center' }}>
+      <TopBar title="Bills">
+        <SearchBox value={q} onChangeText={setQ} placeholder="Bill no., customer or phone" label="Search bills" />
+      </TopBar>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
           {(Object.keys(RANGES) as (keyof typeof RANGES)[]).map((r) => <Chip key={r} label={RANGES[r]} active={range === r} onPress={() => setRange(r)} />)}
           {data && range !== 'all' ? <T muted size={13} style={{ marginLeft: 'auto', marginBottom: 8 }}>{data.total} · {rupees(sum, { decimals: false })}</T> : null}
         </View>

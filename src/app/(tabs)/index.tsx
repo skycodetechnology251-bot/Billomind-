@@ -1,11 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, ErrorNote, Glass, Screen, Section, T } from '@/components/ui';
+import { Badge, ErrorNote, Glass, Screen, Section, T, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { font } from '@/lib/fonts';
 import { dateTime, rupees, shortDate } from '@/lib/money';
@@ -13,8 +11,8 @@ import { useOrderAlerts } from '@/lib/orderAlerts';
 import type { Dashboard, Permission } from '@/lib/types';
 import { Appear, NATIVE, PressScale, Skeleton, useCountUp, useReducedMotion } from '@/lib/motion';
 import { useApi } from '@/lib/useApi';
+import { Icon, type IconName } from '@/components/Icon';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
 type Action = { key: string; label: string; icon: IconName; tint: string; to: Href; need?: Permission; show?: boolean };
 
 // Fixed colours per payment method, so a method keeps its colour whatever else was used today.
@@ -24,7 +22,6 @@ const METHOD_COLOURS: Record<string, string> = { cash: '#16a34a', upi: '#7c3aed'
 /** Home: today at a glance, quick actions, what needs attention, and the latest bills. */
 export default function Home() {
   const { boot, colors, can } = useAuth();
-  const top = useSafeAreaInsets().top;
   const { data, error, loading, reload } = useApi<Dashboard>('/mobile/dashboard');
   const { newOrders } = useOrderAlerts();
   // A new CrazyShoppe order arrived: refresh the numbers.
@@ -49,29 +46,23 @@ export default function Home() {
   ] as Action[]).filter((a) => a.show !== false && (!a.need || can(a.need))).slice(0, 8);
 
   return (
-    <Screen refreshing={loading && !!data} onRefresh={reload}>
-      {/* Header: shop, greeting and a bell for things to look at */}
-      <Appear delay={0} style={{ paddingTop: top + 6, marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <LinearGradient colors={[colors.accent, colors.brandStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }}>
-          <T color="#fff" weight="800" size={17}>{initials}</T>
-        </LinearGradient>
-        <View style={{ flex: 1 }}>
-          <T muted size={13}>{greeting()}{first ? `, ${first}` : ''}</T>
-          <T size={20} weight="800" numberOfLines={1}>{boot?.business.name}</T>
-        </View>
-        <Pressable onPress={() => router.push(online ? '/(tabs)/orders' : '/(tabs)/more')} accessibilityRole="button"
+    <Screen refreshing={loading && !!data} onRefresh={reload} header={
+      // Yellow header: shop, greeting and a bell for things to look at.
+      <TopBar title={boot?.business.name} subtitle={`${greeting()}${first ? `, ${first}` : ''}`}
+        left={<View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' }}>
+          <T color="#fff" weight="800" size={16}>{initials}</T>
+        </View>}
+        right={<Pressable onPress={() => router.push(online ? '/(tabs)/orders' : '/(tabs)/more')} accessibilityRole="button"
           accessibilityLabel={alerts ? `${alerts} things need attention` : 'Notifications'}
-          style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowSmall }}>
-          <Ionicons name="notifications-outline" size={22} color={colors.text} />
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="notifications-outline" size={24} color={colors.onAppBar} />
           {alerts ? (
-            <View style={{ position: 'absolute', top: 6, right: 6, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+            <View style={{ position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dark ? '#93000A' : '#BA1A1A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
               <Text style={[{ color: '#fff', fontSize: 10 }, font('800')]}>{alerts > 99 ? '99+' : alerts}</Text>
             </View>
           ) : null}
-        </Pressable>
-      </Appear>
-
+        </Pressable>} />
+    }>
       {error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}
       {!data && !error ? <HomeSkeleton /> : null}
       {data ? (
@@ -84,8 +75,8 @@ export default function Home() {
               {actions.map((a) => (
                 <PressScale key={a.key} onPress={() => { if (a.key === 'scan') router.navigate('/(tabs)/bill'); router.push(a.to); }} accessibilityRole="button" accessibilityLabel={a.label}
                   scaleTo={0.88} outerStyle={{ width: '25%' }} style={{ alignItems: 'center', gap: 6 }}>
-                  <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: a.tint + '1f', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={a.icon} size={24} color={a.tint} />
+                  <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: a.key === 'bill' ? colors.cta : colors.brandChip, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={a.icon} size={26} color={a.key === 'bill' ? colors.onCta : colors.brandText} />
                     {a.key === 'orders' && data.online_orders_new ? <Dot n={data.online_orders_new} /> : null}
                   </View>
                   <T size={12} weight="600" numberOfLines={1}>{a.label}</T>
@@ -103,8 +94,8 @@ export default function Home() {
               <Glass padded={false} style={{ paddingHorizontal: 14 }}>
                 {data.top_today.map((t, i) => (
                   <View key={t.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: i < data.top_today!.length - 1 ? 1 : 0, borderColor: colors.line }}>
-                    <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: i === 0 ? '#f59e0b' : colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <T size={13} weight="800" color={i === 0 ? '#fff' : colors.brand}>{i + 1}</T>
+                    <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: i === 0 ? colors.deal : colors.brandChip, alignItems: 'center', justifyContent: 'center' }}>
+                      <T size={13} weight="800" color={i === 0 ? colors.onDeal : colors.brandText}>{i + 1}</T>
                     </View>
                     <View style={{ flex: 1 }}>
                       <T weight="600" numberOfLines={1}>{t.name}</T>
@@ -124,7 +115,7 @@ export default function Home() {
                   <PressScale key={p.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })} accessibilityRole="button"
                     style={{ width: 150, borderRadius: 18, padding: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, boxShadow: colors.shadowSmall }}>
                     <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: '#f59e0b22', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-                      <Ionicons name="alert-circle-outline" size={19} color={colors.warn} />
+                      <Icon name="alert-circle-outline" size={19} color={colors.warn} />
                     </View>
                     <T weight="700" numberOfLines={2} size={14}>{p.name}{p.variant ? ' · ' + p.variant : ''}</T>
                     <T size={12} color={colors.warn} weight="700" style={{ marginTop: 4 }}>{p.stock} {p.unit} left</T>
@@ -139,7 +130,7 @@ export default function Home() {
             <Glass padded={false} style={{ paddingHorizontal: 14 }}>
               {data.recent.length === 0 ? (
                 <View style={{ paddingVertical: 22, alignItems: 'center', gap: 6 }}>
-                  <Ionicons name="receipt-outline" size={28} color={colors.muted} />
+                  <Icon name="receipt-outline" size={28} color={colors.muted} />
                   <T muted>No bills yet. Your first bill of the day shows here.</T>
                 </View>
               ) : data.recent.map((s, i) => (
@@ -201,8 +192,8 @@ function TodayCard({ data }: { data: Dashboard }) {
   ] });
   return (
     <Appear delay={60}>
-    <LinearGradient colors={[colors.accent, colors.brand, colors.brandStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-      style={{ borderRadius: 26, padding: 18, marginBottom: 12, overflow: 'hidden', boxShadow: `0 12px 28px ${colors.brand}40` }}>
+    <LinearGradient colors={[colors.brand, colors.brandStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+      style={{ borderRadius: 8, padding: 18, marginBottom: 12, overflow: 'hidden', boxShadow: colors.shadow }}>
       <Animated.View style={[{ position: 'absolute', right: -40, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(255,255,255,0.12)' }, move(-18, 14)]} />
       <Animated.View style={[{ position: 'absolute', right: 40, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.08)' }, move(22, -10)]} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -248,16 +239,16 @@ function ReadyCard() {
   const { colors, can } = useAuth();
   return (
     <Appear delay={60}>
-      <LinearGradient colors={[colors.accent, colors.brand, colors.brandStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 26, padding: 20, marginBottom: 12, overflow: 'hidden', boxShadow: `0 12px 28px ${colors.brand}40` }}>
+      <LinearGradient colors={[colors.brand, colors.brandStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={{ borderRadius: 8, padding: 20, marginBottom: 12, overflow: 'hidden', boxShadow: colors.shadow }}>
         <View style={{ position: 'absolute', right: -40, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(255,255,255,0.12)' }} />
         <T color="#fff" size={22} weight="800">Ready to bill</T>
         <T color="rgba(255,255,255,0.85)" size={13} style={{ marginTop: 4 }}>Scan or pick items, take payment, print or send the bill.</T>
         {can('pos.use') ? (
           <PressScale onPress={() => router.navigate('/(tabs)/bill')} accessibilityRole="button" accessibilityLabel="Start a bill"
-            style={{ marginTop: 14, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 16 }}>
-            <Ionicons name="receipt-outline" size={18} color={colors.brandText} />
-            <T weight="700" color={colors.brandText}>Start a bill</T>
+            style={{ marginTop: 14, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.cta, borderRadius: 999, paddingVertical: 11, paddingHorizontal: 18 }}>
+            <Icon name="receipt-outline" size={20} color={colors.onCta} />
+            <T weight="700" color={colors.onCta}>Start a bill</T>
           </PressScale>
         ) : null}
       </LinearGradient>
@@ -282,11 +273,11 @@ function GrowBar({ height, delay, color }: { height: number; delay: number; colo
 function HomeSkeleton() {
   return (
     <View>
-      <Skeleton style={{ height: 250, borderRadius: 26, marginBottom: 12 }} />
-      <Skeleton style={{ height: 190, borderRadius: 20, marginBottom: 12 }} />
+      <Skeleton style={{ height: 250, borderRadius: 8, marginBottom: 12 }} />
+      <Skeleton style={{ height: 190, borderRadius: 8, marginBottom: 12 }} />
       <Skeleton style={{ height: 18, width: 140, marginTop: 10, marginBottom: 10 }} />
-      <Skeleton style={{ height: 70, borderRadius: 18, marginBottom: 10 }} />
-      <Skeleton style={{ height: 70, borderRadius: 18 }} />
+      <Skeleton style={{ height: 70, borderRadius: 8, marginBottom: 10 }} />
+      <Skeleton style={{ height: 70, borderRadius: 8 }} />
     </View>
   );
 }
@@ -294,7 +285,7 @@ function HomeSkeleton() {
 function Pill({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-      <Ionicons name={icon} size={13} color="#fff" />
+      <Icon name={icon} size={13} color="#fff" />
       <T size={12} color="#fff" weight="600">{text}</T>
     </View>
   );
@@ -311,7 +302,7 @@ function Mini({ label, value }: { label: string; value: string }) {
 
 function Dot({ n }: { n: number }) {
   return (
-    <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#dc2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#fff' }}>
+    <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#BA1A1A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#fff' }}>
       <Text style={[{ color: '#fff', fontSize: 9 }, font('800')]}>{n > 9 ? '9+' : n}</Text>
     </View>
   );
@@ -321,19 +312,19 @@ function Dot({ n }: { n: number }) {
 function Attention({ data }: { data: Dashboard }) {
   const { colors } = useAuth();
   const cards: { key: string; icon: IconName; tint: string; title: string; text: string; to: Href }[] = [];
-  if (data.online_orders_new > 0) cards.push({ key: 'o', icon: 'bag-handle', tint: '#db2777', title: `${data.online_orders_new} new ${data.online_orders_new === 1 ? 'order' : 'orders'}`, text: 'CrazyShoppe · pack and ship', to: '/(tabs)/orders' });
-  if (data.price_ideas > 0) cards.push({ key: 'p', icon: 'sparkles', tint: '#7c3aed', title: `${data.price_ideas} price ${data.price_ideas === 1 ? 'idea' : 'ideas'}`, text: 'Another seller changed a price', to: '/price-ideas' });
-  if (data.services && data.services.renewals_30d > 0) cards.push({ key: 'r', icon: 'refresh-circle', tint: '#0891b2', title: `${data.services.renewals_30d} renewals soon`, text: 'Due in the next 30 days', to: '/renewals' });
-  if (data.services && data.services.overdue > 0) cards.push({ key: 'd', icon: 'alarm', tint: '#dc2626', title: `Overdue ${rupees(data.services.overdue, { decimals: false })}`, text: `${rupees(data.services.outstanding, { decimals: false })} to collect in all`, to: '/customers' });
+  if (data.online_orders_new > 0) cards.push({ key: 'o', icon: 'bag-handle', tint: '#A4243B', title: `${data.online_orders_new} new ${data.online_orders_new === 1 ? 'order' : 'orders'}`, text: 'CrazyShoppe · pack and ship', to: '/(tabs)/orders' });
+  if (data.price_ideas > 0) cards.push({ key: 'p', icon: 'sparkles', tint: '#6D2232', title: `${data.price_ideas} price ${data.price_ideas === 1 ? 'idea' : 'ideas'}`, text: 'Another seller changed a price', to: '/price-ideas' });
+  if (data.services && data.services.renewals_30d > 0) cards.push({ key: 'r', icon: 'refresh-circle', tint: '#6D2232', title: `${data.services.renewals_30d} renewals soon`, text: 'Due in the next 30 days', to: '/renewals' });
+  if (data.services && data.services.overdue > 0) cards.push({ key: 'd', icon: 'alarm', tint: '#BA1A1A', title: `Overdue ${rupees(data.services.overdue, { decimals: false })}`, text: `${rupees(data.services.outstanding, { decimals: false })} to collect in all`, to: '/customers' });
   if (!cards.length) return null;
   return (
     <Section title="Needs attention">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -8, marginBottom: 4 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 10 }}>
         {cards.map((c) => (
           <PressScale key={c.key} onPress={() => router.push(c.to)} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.text}`}
-            style={{ width: 236, flexDirection: 'row', gap: 10, alignItems: 'center', borderRadius: 18, padding: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: c.tint, boxShadow: colors.shadowSmall }}>
-            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c.tint + '1f', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={c.icon} size={20} color={c.tint} />
+            style={{ width: 236, flexDirection: 'row', gap: 10, alignItems: 'center', borderRadius: 8, padding: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: c.tint, boxShadow: colors.shadowSmall }}>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.tint + '1f', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={c.icon} size={20} color={c.tint} />
             </View>
             <View style={{ flex: 1 }}>
               <T weight="700" size={14} numberOfLines={1}>{c.title}</T>

@@ -1,7 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Linking, TextInput, View } from 'react-native';
+import { Linking, Pressable, TextInput, View } from 'react-native';
 
 import { Badge, Button, Chip, Empty, ErrorNote, Field, Glass, Loading, Row, Screen, Section, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
@@ -10,6 +9,7 @@ import { rupees, shortDate } from '@/lib/money';
 import { waNumber } from '@/lib/share';
 import type { ClientRow, Customer } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
+import { Icon } from '@/components/Icon';
 
 export default function Customers() {
   const { colors, boot, can } = useAuth();
@@ -41,7 +41,7 @@ export default function Customers() {
     <Screen onRefresh={reload} refreshing={loading && !!data}>
       <View style={{ height: 90 }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.glassStrong, boxShadow: colors.shadowSmall, borderRadius: 14, paddingHorizontal: 12, marginBottom: 10 }}>
-        <Ionicons name="search" size={18} color={colors.muted} />
+        <Icon name="search" size={18} color={colors.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="Name or phone" placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 10 }} accessibilityLabel="Search customers" />
       </View>
       {services ? (
@@ -85,7 +85,9 @@ export default function Customers() {
               <Row key={c.phone} title={c.name} subtitle={`${c.phone} · ${c.bills} bill(s) · last ${shortDate(c.last_at)}`}
                 right={<View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <T weight="700">{rupees(c.spent, { decimals: false })}</T>
-                  <Ionicons name="logo-whatsapp" size={20} color="#16a34a" onPress={() => Linking.openURL(`https://wa.me/${waNumber(c.phone)}`)} accessibilityLabel={`WhatsApp ${c.name}`} />
+                  <Pressable onPress={() => Linking.openURL(`https://wa.me/${waNumber(c.phone)}`)} accessibilityRole="button" accessibilityLabel={`WhatsApp ${c.name}`} hitSlop={8}>
+                    <Icon name="logo-whatsapp" size={20} color="#388E3C" />
+                  </Pressable>
                 </View>} />
             ))}
           </Glass>

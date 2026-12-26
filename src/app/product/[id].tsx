@@ -142,10 +142,10 @@ export default function Product() {
               {p.stock !== null && parseFloat(p.stock) > 1 ? <Chip label={`= stock (${Math.min(200, Math.floor(parseFloat(p.stock)))})`} onPress={() => setCopies(Math.min(200, Math.floor(parseFloat(p.stock!))))} /> : null}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-              <T>Price and MRP on the label</T><Switch value={withPrice} onValueChange={setWithPrice} trackColor={{ true: colors.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel="Price on the label" />
+              <T>Price and MRP on the label</T><Switch value={withPrice} onValueChange={setWithPrice} trackColor={{ true: colors.brand, false: colors.track }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel="Price on the label" />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-              <T>Shop name on the label</T><Switch value={withShop} onValueChange={setWithShop} trackColor={{ true: colors.brand, false: '#d4d4d8' }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel="Shop name on the label" />
+              <T>Shop name on the label</T><Switch value={withShop} onValueChange={setWithShop} trackColor={{ true: colors.brand, false: colors.track }} thumbColor="#ffffff" {...WEB_SWITCH} ios_backgroundColor="#d4d4d8" accessibilityLabel="Shop name on the label" />
             </View>
             <View style={{ gap: 10, marginTop: 12 }}>
               <Button title="Print on Bluetooth printer" icon="print-outline" busy={labelBusy === 'bt'} onPress={() => printLabels('bt')} />
