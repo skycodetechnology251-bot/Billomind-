@@ -5,13 +5,14 @@ import { storage } from './storage';
 import type { Theme } from './types';
 
 /**
- * BilloMind's look: a navy header, yellow main buttons, green links and chips on a light blue page. The colours come
- * from the admin's choice for the shop's type of business (Admin → Colours on the website).
+ * BilloMind's look: coral #FF3654 header and deal badges; orange #FF553A main buttons; blue #2258B5 links and chips;
+ * light peach #FFD8AD for the chosen tab and #FDBD99 at night. The colours come from the admin's choice for the
+ * shop's type of business (Admin → Colours on the website).
  */
 export const DEFAULT_THEME: Theme = {
-  key: 'navy', c50: '#F3F9FE', c100: '#D7EBFA', c500: '#43A047', c600: '#2E7D32', c700: '#1B5E20', accent: '#FFC629',
-  accent_text: '#14365D', accent_soft: '#E3F1FC', dark_bg: '#08121F', dark_surface: '#0F1E33', dark_line: '#22395A', dark_text: '#8EC5F0',
-  header: '#14365D', on_header: '#FFFFFF', cta: '#FFC629', on_cta: '#10223B', bg: '#EEF6FC', deal: '#FFD43B',
+  key: 'coral', c50: '#FFF3E6', c100: '#FFD8AD', c500: '#4A7BD0', c600: '#2258B5', c700: '#1A4690', accent: '#FF553A',
+  accent_text: '#2258B5', accent_soft: '#FFE9D9', dark_bg: '#0A1630', dark_surface: '#122247', dark_line: '#23396B', dark_text: '#FDBD99',
+  header: '#FF3654', on_header: '#10223B', cta: '#FF553A', on_cta: '#10223B', bg: '#FFF6EE', deal: '#FF3654',
 };
 
 export type Palette = ReturnType<typeof palette>;
@@ -23,58 +24,58 @@ export function palette(theme: Theme, dark: boolean) {
   // Older websites (before 1.14.3) send no header or button colours: work them out.
   const header = theme.header ?? theme.c600;
   const cta = theme.cta ?? theme.accent ?? theme.c500;
-  const deal = theme.deal ?? '#FFD43B';
+  const deal = theme.deal ?? '#FF3654';
   return {
     dark,
-    /** Green: secondary buttons, chosen chips and links, with white text. */
+    /** Blue: secondary buttons, chosen chips and links, with white text. */
     brand: theme.c600,
     brandStrong: theme.c700,
     brandSoft: dark ? hexA(nightText, 0.1) : theme.c50,
-    /** The chosen tab background: light blue. */
+    /** The chosen tab background: light peach. */
     brandChip: dark ? hexA(nightText, 0.16) : theme.c100,
     /** Brand-coloured text that reads on the background (dark: a light tint). */
     brandText: dark ? nightText : theme.c600,
-    /** Main buttons (Pay, Buy now, offers): yellow, with dark navy or white text, whichever reads. */
+    /** Main buttons (Pay, Buy now, offers): orange, with dark or white text, whichever reads. */
     cta,
     onCta: theme.on_cta ?? onColour(cta),
-    /** Deal badges: bright yellow with dark text. */
+    /** Deal badges: coral with dark text. */
     deal,
     onDeal: '#10223B',
     /** Quiet neutrals: soft fills, placeholders and switch tracks. */
-    neutralSoft: dark ? 'rgba(255,255,255,0.08)' : '#EEF3F8',
-    placeholder: dark ? '#8C9DB0' : '#7C8DA2',
-    track: dark ? '#2C4466' : '#C9D6E3',
+    neutralSoft: dark ? 'rgba(255,255,255,0.08)' : '#FBF0E6',
+    placeholder: dark ? '#A39A93' : '#8A8F9E',
+    track: dark ? '#2C4466' : '#E6D3C6',
     /** Kept for older code: the main-button colour. */
     accent: cta,
     /** The header colour as text on white (made dark enough to read). */
-    accentText: dark ? nightText : (theme.accent_text ?? '#14365D'),
-    accentSoft: dark ? hexA(deal, 0.14) : (theme.accent_soft ?? '#E3F1FC'),
-    /** The header: navy with white text (night: a deep surface with a line of the header colour). */
+    accentText: dark ? nightText : (theme.accent_text ?? '#2258B5'),
+    accentSoft: dark ? hexA(deal, 0.16) : (theme.accent_soft ?? '#FFE9D9'),
+    /** The header: coral with dark text (night: a deep surface with a line of the header colour). */
     appBar: dark ? surface : header,
-    onAppBar: dark ? '#EAF2FA' : (theme.on_header ?? onColour(header)),
+    onAppBar: dark ? '#FFF1E6' : (theme.on_header ?? onColour(header)),
     appBarLine: header,
-    bg: dark ? night : (theme.bg ?? '#EEF6FC'),
+    bg: dark ? night : (theme.bg ?? '#FFF6EE'),
     surface: dark ? surface : '#FFFFFF',
-    text: dark ? '#EAF2FA' : '#0F1E33',
-    muted: dark ? '#A9BACC' : '#4A5A70',
-    border: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.12)') : '#CFDDEA',
-    line: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.08)') : '#E1E9F1',
+    text: dark ? '#FFF1E6' : '#1B2540',
+    muted: dark ? '#C9B8AE' : '#4E5874',
+    border: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.12)') : '#EED6C3',
+    line: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.08)') : '#F6E4D5',
     glass: dark ? surface : '#FFFFFF',
     glassStrong: dark ? surface : '#FFFFFF',
     input: dark ? 'rgba(0,0,0,0.28)' : '#FFFFFF',
     danger: dark ? '#FFB4AB' : '#BA1A1A',
     good: dark ? '#8FD694' : '#388E3C',
-    warn: dark ? '#FFD43B' : '#8A5A00',
-    // The page: plain light blue.
-    gradient: dark ? [night, night, night] as const : [theme.bg ?? '#EEF6FC', theme.bg ?? '#EEF6FC', theme.bg ?? '#EEF6FC'] as const,
+    warn: dark ? '#FDBD99' : '#A33A00',
+    // The page: soft peach.
+    gradient: dark ? [night, night, night] as const : [theme.bg ?? '#FFF6EE', theme.bg ?? '#FFF6EE', theme.bg ?? '#FFF6EE'] as const,
     blobs: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
     // Cards: 8px corners and a soft shadow.
     radius: 8,
     shadow: dark ? '0 2px 6px rgba(0,0,0,0.35)' : '0 2px 6px rgba(0,0,0,0.06)',
     shadowSmall: dark ? '0 1px 4px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.06)',
-    // The menu bar: white, the chosen tab on light blue.
+    // The menu bar: white, the chosen tab on light peach.
     bar: dark ? surface : '#FFFFFF',
-    barLine: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.1)') : '#CFDDEA',
+    barLine: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.1)') : '#EED6C3',
     barPill: dark ? hexA(nightText, 0.16) : theme.c100,
   };
 }

@@ -312,9 +312,9 @@ function Dot({ n }: { n: number }) {
 function Attention({ data }: { data: Dashboard }) {
   const { colors } = useAuth();
   const cards: { key: string; icon: IconName; tint: string; title: string; text: string; to: Href }[] = [];
-  if (data.online_orders_new > 0) cards.push({ key: 'o', icon: 'bag-handle', tint: '#14365D', title: `${data.online_orders_new} new ${data.online_orders_new === 1 ? 'order' : 'orders'}`, text: 'CrazyShoppe · pack and ship', to: '/(tabs)/orders' });
-  if (data.price_ideas > 0) cards.push({ key: 'p', icon: 'sparkles', tint: '#2E7D32', title: `${data.price_ideas} price ${data.price_ideas === 1 ? 'idea' : 'ideas'}`, text: 'Another seller changed a price', to: '/price-ideas' });
-  if (data.services && data.services.renewals_30d > 0) cards.push({ key: 'r', icon: 'refresh-circle', tint: '#2E7D32', title: `${data.services.renewals_30d} renewals soon`, text: 'Due in the next 30 days', to: '/renewals' });
+  if (data.online_orders_new > 0) cards.push({ key: 'o', icon: 'bag-handle', tint: '#FF553A', title: `${data.online_orders_new} new ${data.online_orders_new === 1 ? 'order' : 'orders'}`, text: 'CrazyShoppe · pack and ship', to: '/(tabs)/orders' });
+  if (data.price_ideas > 0) cards.push({ key: 'p', icon: 'sparkles', tint: '#2258B5', title: `${data.price_ideas} price ${data.price_ideas === 1 ? 'idea' : 'ideas'}`, text: 'Another seller changed a price', to: '/price-ideas' });
+  if (data.services && data.services.renewals_30d > 0) cards.push({ key: 'r', icon: 'refresh-circle', tint: '#2258B5', title: `${data.services.renewals_30d} renewals soon`, text: 'Due in the next 30 days', to: '/renewals' });
   if (data.services && data.services.overdue > 0) cards.push({ key: 'd', icon: 'alarm', tint: '#BA1A1A', title: `Overdue ${rupees(data.services.overdue, { decimals: false })}`, text: `${rupees(data.services.outstanding, { decimals: false })} to collect in all`, to: '/customers' });
   if (!cards.length) return null;
   return (
