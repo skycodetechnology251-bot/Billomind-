@@ -27,7 +27,7 @@ export default function TeamScreen() {
         <>
           <Glass>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-              <Ionicons name="shield-checkmark-outline" size={20} color={colors.brand} />
+              <Ionicons name="shield-checkmark-outline" size={20} color={colors.brandText} />
               <T size={13} style={{ flex: 1 }}>{data.owner_only}</T>
             </View>
           </Glass>

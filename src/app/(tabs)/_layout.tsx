@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
+import { font } from '@/lib/fonts';
 import { NATIVE } from '@/lib/motion';
 import { useCart } from '@/lib/cart';
 import { useOrderAlerts } from '@/lib/orderAlerts';
@@ -18,9 +19,9 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{
       headerShown: false,
-      tabBarActiveTintColor: colors.brand,
-      tabBarInactiveTintColor: '#64748b',
-      tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+      tabBarActiveTintColor: colors.brandText,
+      tabBarInactiveTintColor: colors.muted,
+      tabBarLabelStyle: { fontSize: 11, marginTop: 2, ...font('600') },
       tabBarStyle: { position: 'absolute', borderTopWidth: 1, borderTopColor: colors.barLine, backgroundColor: 'transparent', elevation: 0, height: Platform.OS === 'web' ? 64 : undefined, paddingTop: 6, boxShadow: '0 -6px 24px rgba(15,23,42,0.08)' },
       // Frosted glass with a light shade of the shop's colour.
       tabBarBackground: () => (

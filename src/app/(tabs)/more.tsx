@@ -4,13 +4,17 @@ import React from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Glass, Row, Screen, Section, T } from '@/components/ui';
+import { Button, Chip, Glass, Row, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { setAppearance, useAppearance, type Appearance } from '@/lib/theme';
+
+const APPEARANCES: [Appearance, string][] = [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as phone']];
 
 export default function More() {
   const { boot, can, signOut } = useAuth();
   const top = useSafeAreaInsets().top;
   const f = boot?.features;
+  const appearance = useAppearance();
   return (
     <Screen>
       <View style={{ paddingTop: top + 4 }} />
@@ -40,6 +44,13 @@ export default function More() {
       <Section title="This phone">
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
           <Row icon="print-outline" title="Printer" subtitle="Bluetooth receipt printer, paper size, auto-print" onPress={() => router.push('/printer')} />
+          <View style={{ paddingVertical: 12 }} accessibilityLabel="Appearance">
+            <T weight="600">Appearance</T>
+            <T size={12} muted style={{ marginTop: 2, marginBottom: 10 }}>Colours are set for your type of business by BilloMind.</T>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {APPEARANCES.map(([key, label]) => <Chip key={key} label={label} active={appearance === key} onPress={() => setAppearance(key)} />)}
+            </View>
+          </View>
         </Glass>
       </Section>
       <Section title="Account">

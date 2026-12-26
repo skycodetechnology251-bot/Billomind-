@@ -3,7 +3,10 @@
 export type Permission = 'pos.use' | 'sales.create' | 'sales.view' | 'sales.refund' | 'products.view' | 'products.manage' | 'stock.adjust'
   | 'customers.manage' | 'reports.view' | 'settings.manage' | 'billing.manage';
 
-export type Theme = { key: string; c50: string; c100: string; c500: string; c600: string; c700: string; accent: string | null };
+export type Theme = {
+  key: string; c50: string; c100: string; c500: string; c600: string; c700: string; accent: string | null;
+  accent_text?: string; accent_soft?: string; dark_bg?: string; dark_surface?: string; dark_line?: string; dark_text?: string;
+};
 
 export type Bootstrap = {
   api: number;

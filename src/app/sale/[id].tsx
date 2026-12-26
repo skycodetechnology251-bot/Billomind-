@@ -73,7 +73,7 @@ export default function Sale() {
         {t.discount ? <Line label="Discount" value={-t.discount} /> : null}
         {t.round_off ? <Line label="Round off" value={t.round_off} /> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-          <T size={18} weight="800">Total</T><T size={18} weight="800" color={colors.brand}>{rupees(t.total)}</T>
+          <T size={18} weight="800">Total</T><T size={18} weight="800" color={colors.brandText}>{rupees(t.total)}</T>
         </View>
         {inv.payments.map((p, i) => <T key={i} size={12} muted>{p.method}: {rupees(p.amount)}</T>)}
         {inv.savings > 0 ? <T size={12} color={colors.good} style={{ marginTop: 4 }}>Customer saved {rupees(inv.savings)} on MRP</T> : null}

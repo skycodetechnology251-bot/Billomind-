@@ -211,7 +211,7 @@ export default function EditProduct() {
         <Glass>
           <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
             {shown ? <Image source={{ uri: shown }} style={{ width: 84, height: 84, borderRadius: 16 }} />
-              : <View style={{ width: 84, height: 84, borderRadius: 16, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={30} color={colors.brand} /></View>}
+              : <View style={{ width: 84, height: 84, borderRadius: 16, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={30} color={colors.brandText} /></View>}
             <View style={{ flex: 1, gap: 8 }}>
               <Button title="Take photo" icon="camera-outline" small kind="ghost" onPress={() => pick(true)} />
               <Button title="From gallery" icon="images-outline" small kind="ghost" onPress={() => pick(false)} />

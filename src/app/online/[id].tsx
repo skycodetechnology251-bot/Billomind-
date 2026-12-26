@@ -73,7 +73,7 @@ export default function OnlineOrder() {
 
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: '#' + o.number, headerRight: () => <IconButton icon="refresh" label="Update from CrazyShoppe" onPress={refresh} color={colors.brand} /> }} />
+      <Stack.Screen options={{ title: '#' + o.number, headerRight: () => <IconButton icon="refresh" label="Update from CrazyShoppe" onPress={refresh} color={colors.brandText} /> }} />
       <View style={{ height: 90 }} />
       <Glass strong>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>

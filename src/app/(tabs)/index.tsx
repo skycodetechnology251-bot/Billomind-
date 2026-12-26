@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, ErrorNote, Glass, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { font } from '@/lib/fonts';
 import { dateTime, rupees, shortDate } from '@/lib/money';
 import { useOrderAlerts } from '@/lib/orderAlerts';
 import type { Dashboard, Permission } from '@/lib/types';
@@ -65,7 +66,7 @@ export default function Home() {
           <Ionicons name="notifications-outline" size={22} color={colors.text} />
           {alerts ? (
             <View style={{ position: 'absolute', top: 6, right: 6, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-              <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>{alerts > 99 ? '99+' : alerts}</Text>
+              <Text style={[{ color: '#fff', fontSize: 10 }, font('800')]}>{alerts > 99 ? '99+' : alerts}</Text>
             </View>
           ) : null}
         </Pressable>
@@ -117,7 +118,7 @@ export default function Home() {
           ) : null}
 
           {data.low_stock.count > 0 ? (
-            <Section title={`Running low (${data.low_stock.count})`} right={<Pressable onPress={() => router.push({ pathname: '/(tabs)/products', params: { low: '1' } })}><T size={13} color={colors.brand} weight="600">See all</T></Pressable>}>
+            <Section title={`Running low (${data.low_stock.count})`} right={<Pressable onPress={() => router.push({ pathname: '/(tabs)/products', params: { low: '1' } })}><T size={13} color={colors.brandText} weight="600">See all</T></Pressable>}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -8, marginBottom: 4 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 10 }}>
                 {data.low_stock.items.map((p) => (
                   <PressScale key={p.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })} accessibilityRole="button"
@@ -134,7 +135,7 @@ export default function Home() {
             </Section>
           ) : null}
 
-          <Section title="Recent bills" right={can('sales.view') ? <Pressable onPress={() => router.push('/(tabs)/sales')}><T size={13} color={colors.brand} weight="600">See all</T></Pressable> : undefined}>
+          <Section title="Recent bills" right={can('sales.view') ? <Pressable onPress={() => router.push('/(tabs)/sales')}><T size={13} color={colors.brandText} weight="600">See all</T></Pressable> : undefined}>
             <Glass padded={false} style={{ paddingHorizontal: 14 }}>
               {data.recent.length === 0 ? (
                 <View style={{ paddingVertical: 22, alignItems: 'center', gap: 6 }}>
@@ -208,7 +209,7 @@ function TodayCard({ data }: { data: Dashboard }) {
         <T color="rgba(255,255,255,0.85)" size={13} weight="600">Today{"'"}s sales</T>
         <T color="rgba(255,255,255,0.85)" size={12}>{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</T>
       </View>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff', fontSize: 36, fontWeight: '800', marginTop: 2 }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color: '#fff', fontSize: 36, marginTop: 2 }, font('800')]}>
         {rupees(today, { decimals: false })}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
@@ -255,8 +256,8 @@ function ReadyCard() {
         {can('pos.use') ? (
           <PressScale onPress={() => router.navigate('/(tabs)/bill')} accessibilityRole="button" accessibilityLabel="Start a bill"
             style={{ marginTop: 14, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 16 }}>
-            <Ionicons name="receipt-outline" size={18} color={colors.brand} />
-            <T weight="700" color={colors.brand}>Start a bill</T>
+            <Ionicons name="receipt-outline" size={18} color={colors.brandText} />
+            <T weight="700" color={colors.brandText}>Start a bill</T>
           </PressScale>
         ) : null}
       </LinearGradient>
@@ -303,7 +304,7 @@ function Mini({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flex: 1 }}>
       <T size={11} color="rgba(255,255,255,0.75)">{label}</T>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>{value}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[{ color: '#fff', fontSize: 15 }, font('800')]}>{value}</Text>
     </View>
   );
 }
@@ -311,7 +312,7 @@ function Mini({ label, value }: { label: string; value: string }) {
 function Dot({ n }: { n: number }) {
   return (
     <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#dc2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#fff' }}>
-      <Text style={{ color: '#fff', fontSize: 9, fontWeight: '800' }}>{n > 9 ? '9+' : n}</Text>
+      <Text style={[{ color: '#fff', fontSize: 9 }, font('800')]}>{n > 9 ? '9+' : n}</Text>
     </View>
   );
 }

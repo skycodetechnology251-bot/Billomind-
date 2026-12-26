@@ -35,7 +35,7 @@ export default function Products() {
               {/* Scan first: an item already here opens; a new one opens the form with its barcode filled in. */}
               <Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'add' } })} accessibilityRole="button" accessibilityLabel="Scan to add a product"
                 style={{ backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.border, boxShadow: colors.shadowSmall, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                <Ionicons name="barcode-outline" size={18} color={colors.brand} /><T color={colors.brand} weight="700">Scan</T>
+                <Ionicons name="barcode-outline" size={18} color={colors.brandText} /><T color={colors.brandText} weight="700">Scan</T>
               </Pressable>
               <Pressable onPress={() => router.push('/product/edit')} accessibilityRole="button" accessibilityLabel="Add product"
                 style={{ backgroundColor: colors.brand, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
@@ -66,11 +66,11 @@ export default function Products() {
               <Glass blur={false} style={{ marginBottom: 10 }}>
                 <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                   {p.image ? <Image source={{ uri: p.image }} style={{ width: 54, height: 54, borderRadius: 12 }} />
-                    : <View style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="cube-outline" size={24} color={colors.brand} /></View>}
+                    : <View style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="cube-outline" size={24} color={colors.brandText} /></View>}
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T weight="700" numberOfLines={1}>{p.name}</T>
                     <T size={12} muted numberOfLines={1}>{[p.is_style ? 'Style (sizes / colours)' : p.variant, p.sku, p.category].filter(Boolean).join(' · ')}</T>
-                    <T weight="800" color={colors.brand} style={{ marginTop: 2 }}>{rupees(p.price)}{p.mrp && p.mrp > p.price ? <T size={12} muted>  MRP {rupees(p.mrp)}</T> : null}</T>
+                    <T weight="800" color={colors.brandText} style={{ marginTop: 2 }}>{rupees(p.price)}{p.mrp && p.mrp > p.price ? <T size={12} muted>  MRP {rupees(p.mrp)}</T> : null}</T>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     {p.stock !== null ? <Badge label={`${p.stock} ${p.unit}`} tone={p.low ? 'warn' : 'neutral'} /> : null}

@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useColors } from '@/lib/auth';
+import { font } from '@/lib/fonts';
 import { Appear, PressScale } from '@/lib/motion';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -80,7 +81,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
   const c = useColors();
   const body = scroll ? (
     <ScrollView contentContainerStyle={[padded && s.pad, { paddingBottom: 32 }]} keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.brand} /> : undefined}>
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.brandText} /> : undefined}>
       {children}
     </ScrollView>
   ) : <View style={[{ flex: 1 }, padded && s.pad]}>{children}</View>;
@@ -120,7 +121,9 @@ export function T({ children, style, muted, size = 15, weight, numberOfLines, co
   children: React.ReactNode; style?: StyleProp<TextStyle>; muted?: boolean; size?: number; weight?: TextStyle['fontWeight']; numberOfLines?: number; color?: string;
 }) {
   const c = useColors();
-  return <Text numberOfLines={numberOfLines} style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: size, fontWeight: weight }, style]}>{children}</Text>;
+  // A weight given in style (fontWeight) picks the matching Raleway file too.
+  const w = (StyleSheet.flatten(style)?.fontWeight as TextStyle['fontWeight']) ?? weight;
+  return <Text numberOfLines={numberOfLines} style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: size }, style, font(w), { fontWeight: undefined }]}>{children}</Text>;
 }
 
 export function H({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
@@ -147,7 +150,7 @@ export function Button({ title, onPress, icon, kind = 'primary', disabled, busy,
       style={[s.btn, small && s.btnSmall, { backgroundColor: bg, borderColor: kind === 'ghost' ? c.border : bg, opacity: disabled ? 0.5 : 1 },
         kind === 'primary' && !disabled ? { boxShadow: `0 6px 16px ${c.brand}40` } : kind === 'ghost' ? { boxShadow: c.shadowSmall } : null, style]}>
       {busy ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
-      <Text style={{ color: fg, fontWeight: '700', fontSize: small ? 13 : 15 }}>{title}</Text>
+      <Text style={[{ color: fg, fontSize: small ? 12 : 14, letterSpacing: 0.6, textTransform: 'uppercase' }, font('700')]}>{title}</Text>
     </PressScale>
   );
 }
@@ -167,7 +170,7 @@ export function Field({ label, error, hint, style, ...props }: TextInputProps & 
     <View style={{ marginBottom: 12 }}>
       {label ? <T size={13} weight="600" style={{ marginBottom: 6 }}>{label}</T> : null}
       <TextInput placeholderTextColor={c.muted} accessibilityLabel={label} {...props}
-        style={[s.input, { backgroundColor: c.input, borderColor: error ? c.danger : c.line, color: c.text }, style]} />
+        style={[s.input, { backgroundColor: c.input, borderColor: error ? c.danger : c.line, color: c.text }, font('500'), style]} />
       {error ? <T size={12} color={c.danger} style={{ marginTop: 4 }}>{error}</T> : hint ? <T size={12} muted style={{ marginTop: 4 }}>{hint}</T> : null}
     </View>
   );
@@ -178,7 +181,7 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} scaleTo={0.93}
       style={[s.chip, { backgroundColor: active ? c.brand : c.glassStrong, borderColor: active ? c.brand : c.border, boxShadow: active ? `0 4px 12px ${c.brand}38` : c.shadowSmall }]}>
-      <Text style={{ color: active ? '#fff' : c.text, fontWeight: '600', fontSize: 13 }}>{label}</Text>
+      <Text style={[{ color: active ? '#fff' : c.text, fontSize: 13 }, font('600')]}>{label}</Text>
     </PressScale>
   );
 }
@@ -187,7 +190,7 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
   const c = useColors();
   const map = { neutral: [c.glassStrong, c.muted], good: ['rgba(16,185,129,0.16)', c.good], warn: ['rgba(245,158,11,0.18)', c.warn], bad: ['rgba(220,38,38,0.14)', c.danger], brand: [c.brandSoft, c.brand] } as const;
   const [bg, fg] = map[tone];
-  return <View style={[s.badge, { backgroundColor: bg }]}><Text style={{ color: fg, fontSize: 11, fontWeight: '700' }}>{label}</Text></View>;
+  return <View style={[s.badge, { backgroundColor: bg }]}><Text style={[{ color: fg, fontSize: 11 }, font('700')]}>{label}</Text></View>;
 }
 
 export function Row({ title, subtitle, right, onPress, icon, image }: { title: string; subtitle?: string; right?: React.ReactNode; onPress?: () => void; icon?: IconName; image?: React.ReactNode }) {
@@ -195,7 +198,7 @@ export function Row({ title, subtitle, right, onPress, icon, image }: { title: s
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
       style={({ pressed }) => [s.row, { borderBottomColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
-      {image ?? (icon ? <View style={[s.rowIcon, { backgroundColor: c.brandSoft }]}><Ionicons name={icon} size={18} color={c.brand} /></View> : null)}
+      {image ?? (icon ? <View style={[s.rowIcon, { backgroundColor: c.brandSoft }]}><Ionicons name={icon} size={18} color={c.brandText} /></View> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         <T weight="600" numberOfLines={1}>{title}</T>
         {subtitle ? <T size={13} muted numberOfLines={2}>{subtitle}</T> : null}
@@ -220,7 +223,7 @@ export function Empty({ icon, title, text, action }: { icon: IconName; title: st
 
 export function Loading() {
   const c = useColors();
-  return <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={c.brand} size="large" /></View>;
+  return <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={c.brandText} size="large" /></View>;
 }
 
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
@@ -256,7 +259,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
   return (
     <Glass style={{ flex: 1, minWidth: 100 }}>
       <T size={12} muted weight="600" style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</T>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ marginTop: 4, fontSize: 22, fontWeight: '800', color: tone ?? c.text }}>{value}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ marginTop: 4, fontSize: 22, color: tone ?? c.text }, font('800')]}>{value}</Text>
       {hint ? <T size={12} muted style={{ marginTop: 2 }}>{hint}</T> : null}
     </Glass>
   );

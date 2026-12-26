@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
@@ -7,9 +8,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Backdrop, Button, T } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
+import { FONT_FILES, font } from '@/lib/fonts';
 import { OrderAlertsProvider } from '@/lib/orderAlerts';
 
 export default function RootLayout() {
+  // Crane's typeface. Text shows in the phone's font for a moment if the files are slow; never a blank screen.
+  const [loaded, failed] = useFonts(FONT_FILES);
+  if (!loaded && !failed) return null;
   return (
     <SafeAreaProvider>
       <AuthProvider>
@@ -41,7 +46,7 @@ function Navigator() {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Backdrop />
-        <ActivityIndicator size="large" color={colors.brand} />
+        <ActivityIndicator size="large" color={colors.brandText} />
       </View>
     );
   }
@@ -50,10 +55,11 @@ function Navigator() {
     <>
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <Stack screenOptions={{
-        headerTransparent: true,
-        headerBlurEffect: colors.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight',
-        headerTintColor: colors.brand,
-        headerTitleStyle: { color: colors.text, fontWeight: '700' },
+        // Material top app bar: the shop's colour (Crane plum by default) with white text.
+        headerStyle: { backgroundColor: colors.appBar },
+        headerShadowVisible: false,
+        headerTintColor: colors.onAppBar,
+        headerTitleStyle: { color: colors.onAppBar, ...font('700') },
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: 'transparent' },
       }}>
