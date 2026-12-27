@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Qr } from '@/components/Qr';
-import { Button, Chip, Field, Glass, Screen, T } from '@/components/ui';
+import { Button, Chip, Field, Glass, Screen, T, Toggle } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
@@ -13,6 +13,8 @@ import { upiLink } from '@/lib/qr';
 import type { SaleDetail } from '@/lib/types';
 
 type Method = 'cash' | 'upi' | 'card';
+
+const dueDate = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 export default function Checkout() {
   const { boot, colors } = useAuth();
@@ -26,6 +28,13 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const cafe = !!boot?.features.cafe;
+  // Pay later (credit / udhaar): part or nothing now, the rest by a date, with the customer's phone for the reminder.
+  const credit = boot?.credit;
+  const [later, setLater] = useState(false);
+  const [paidNow, setPaidNow] = useState('');
+  const [dueDays, setDueDays] = useState(credit?.credit_days ?? 7);
+  const nowPaid = Math.min(total, toPaise(paidNow));
+  const phoneOk = cart.customer.phone.replace(/\D/g, '').length >= 10;
 
   useEffect(() => { if (cafe && cart.orderType === 'counter') cart.setOrderType('takeaway'); }, [cafe]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -36,6 +45,7 @@ export default function Checkout() {
   const upiId = boot?.invoice.upi_id;
 
   const payments = () => {
+    if (later) return nowPaid > 0 ? [{ method, amount: nowPaid, reference: reference || undefined }] : [];
     if (split) {
       const c = Math.min(total, toPaise(splitCash));
       return [{ method: 'cash', amount: c }, { method: method === 'cash' ? 'upi' : method, amount: total - c, reference: reference || undefined }].filter((p) => p.amount > 0);
@@ -48,7 +58,8 @@ export default function Checkout() {
     setBusy(true);
     setErr(null);
     try {
-      const res = await api.post<{ id: number; invoice_no: string; change: number }>('/mobile/pos/checkout', { ...cart.payload(), client_uuid: cart.clientUuid, payments: payments() });
+      const res = await api.post<{ id: number; invoice_no: string; change: number }>('/mobile/pos/checkout', { ...cart.payload(), client_uuid: cart.clientUuid, payments: payments(),
+        ...(later ? { pay_later: true, due_date: dueDate(dueDays) } : {}) });
       cart.clear();
       // Print straight away when a Bluetooth printer is set to auto-print.
       const cfg = await printer.load();
@@ -91,7 +102,7 @@ export default function Checkout() {
           <Chip label="Split" active={split} onPress={() => setSplit(!split)} />
         </View>
 
-        {split ? (
+        {later ? null : split ? (
           <>
             <Field label="Cash part (₹)" value={splitCash} onChangeText={setSplitCash} keyboardType="decimal-pad" />
             <T muted style={{ marginBottom: 8 }}>Rest by {method === 'cash' ? 'UPI' : boot?.payment_methods[method]}: {rupees(Math.max(0, total - Math.min(total, toPaise(splitCash))))}</T>
@@ -106,9 +117,9 @@ export default function Checkout() {
           </>
         ) : null}
 
-        {(method === 'upi' || (split && method !== 'card')) && upiId ? (
+        {(method === 'upi' || (split && method !== 'card')) && upiId && (!later || nowPaid > 0) ? (
           <View style={{ alignItems: 'center', marginVertical: 10 }}>
-            <Qr value={upiLink(upiId, boot?.business.name ?? '', split ? Math.max(0, total - Math.min(total, toPaise(splitCash))) : total, 'Bill')} size={200} />
+            <Qr value={upiLink(upiId, boot?.business.name ?? '', later ? nowPaid : split ? Math.max(0, total - Math.min(total, toPaise(splitCash))) : total, 'Bill')} size={200} />
             <T muted size={12} style={{ marginTop: 6 }}>Customer scans with any UPI app · {upiId}</T>
           </View>
         ) : method === 'upi' && !upiId ? (
@@ -117,9 +128,28 @@ export default function Checkout() {
         {method !== 'cash' || split ? <Field label="Reference (optional)" value={reference} onChangeText={setReference} placeholder="UPI / card ref. no." /> : null}
       </Glass>
 
+      {credit?.pay_later ? (
+        <Glass>
+          <Toggle label="Pay later (credit / udhaar)" hint="Customer pays part now, or nothing, and the rest later" value={later} onChange={setLater} />
+          {later ? (
+            <>
+              <Field label="Customer name" value={cart.customer.name} onChangeText={(v) => cart.setCustomer({ name: v })} maxLength={100} />
+              <Field label="Phone (for the reminder)" value={cart.customer.phone} onChangeText={(v) => cart.setCustomer({ phone: v })} keyboardType="phone-pad" maxLength={20}
+                error={cart.customer.phone && !phoneOk ? 'Enter a 10-digit mobile number' : undefined} />
+              <Field label={`Paid now by ${boot?.payment_methods[method] ?? method} (₹)`} value={paidNow} onChangeText={setPaidNow} keyboardType="decimal-pad" placeholder="0" />
+              <T size={13} weight="600">Pay by</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {[...new Set([credit.credit_days, 7, 15, 30])].sort((a, b) => a - b).map((d) => <Chip key={d} label={`${d} days`} active={dueDays === d} onPress={() => setDueDays(d)} />)}
+              </View>
+              <T size={16} weight="800" style={{ marginTop: 4 }}>To collect later: {rupees(total - nowPaid)}</T>
+            </>
+          ) : null}
+        </Glass>
+      ) : null}
+
       {err ? <T color={colors.danger} weight="600" style={{ marginBottom: 10 }}>{err}</T> : null}
-      <Button title={`Finish bill · ${rupees(total)}`} icon="checkmark-circle-outline" onPress={finish} busy={busy}
-        disabled={total <= 0 || (method === 'cash' && !split && tendered !== '' && cashGiven < total)} />
+      <Button title={later ? `Save on credit · ${rupees(total - nowPaid)} later` : `Finish bill · ${rupees(total)}`} icon="checkmark-circle-outline" onPress={finish} busy={busy}
+        disabled={total <= 0 || (later ? !phoneOk : method === 'cash' && !split && tendered !== '' && cashGiven < total)} />
     </Screen>
   );
 }

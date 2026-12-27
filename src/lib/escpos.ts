@@ -180,6 +180,10 @@ export function receipt(sale: SaleDetail, width: 32 | 48 = 32, opts: { upiId?: s
   p.big(false).bold(false);
   for (const pay of inv.payments) row('Paid (' + pay.method + ')', pay.amount);
   if (inv.change) row('Change', inv.change);
+  if (inv.balance) {
+    p.bold(true); row('BALANCE DUE', inv.balance); p.bold(false);
+    if (inv.due_date) p.line('Please pay by ' + inv.due_date);
+  }
   if (inv.savings > 0) p.align('center').line('You saved Rs.' + amount(inv.savings) + ' on MRP').align('left');
   p.line(rule).align('center');
   p.line(inv.item_count + ' item(s), qty ' + inv.quantity_total);

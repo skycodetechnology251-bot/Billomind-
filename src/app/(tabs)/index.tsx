@@ -4,11 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Badge, Button, ErrorNote, Glass, Screen, Section, T, TopBar } from '@/components/ui';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { font } from '@/lib/fonts';
 import { dateTime, rupees, shortDate } from '@/lib/money';
 import { useOrderAlerts } from '@/lib/orderAlerts';
-import type { Dashboard, Permission } from '@/lib/types';
+import { alertsAllowed, scheduleReminders } from '@/lib/reminderAlerts';
+import type { Dashboard, Permission, ReminderItem } from '@/lib/types';
 import { Appear, NATIVE, PressScale, Skeleton, useCountUp, useReducedMotion } from '@/lib/motion';
 import { useApi } from '@/lib/useApi';
 import { Icon, type IconName } from '@/components/Icon';
@@ -31,7 +33,12 @@ export default function Home() {
   const services = !!boot?.features.it_services;
   const first = boot?.user.name.split(' ')[0] ?? '';
   const initials = (boot?.business.name ?? 'B').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
-  const alerts = (data?.online_orders_new ?? 0) + (data?.price_ideas ?? 0) + (data?.services?.renewals_30d ?? 0);
+  const alerts = (data?.online_orders_new ?? 0) + (data?.price_ideas ?? 0) + (data?.services?.renewals_30d ?? 0) + (data?.reminders?.due ?? 0);
+  // Keep the phone's 9 a.m. reminder notifications up to date (only when the owner has allowed them).
+  useEffect(() => {
+    if (!data?.reminders) return;
+    alertsAllowed().then((ok) => { if (ok) api.get<{ items: ReminderItem[] }>('/mobile/reminders').then((r) => scheduleReminders(r.items)).catch(() => undefined); });
+  }, [data?.reminders]);
 
   const actions: Action[] = ([
     { key: 'bill', label: 'New bill', icon: 'receipt-outline', tint: colors.brand, to: '/(tabs)/bill', need: 'pos.use' },
@@ -325,6 +332,9 @@ function Attention({ data }: { data: Dashboard }) {
   if (data.online_orders_new > 0) cards.push({ key: 'o', icon: 'bag-handle', tint: '#FF553A', title: `${data.online_orders_new} new ${data.online_orders_new === 1 ? 'order' : 'orders'}`, text: 'CrazyShoppe · pack and ship', to: '/(tabs)/orders' });
   if (data.price_ideas > 0) cards.push({ key: 'p', icon: 'sparkles', tint: '#CF2C44', title: `${data.price_ideas} price ${data.price_ideas === 1 ? 'idea' : 'ideas'}`, text: 'Another seller changed a price', to: '/price-ideas' });
   if (data.services && data.services.renewals_30d > 0) cards.push({ key: 'r', icon: 'refresh-circle', tint: '#CF2C44', title: `${data.services.renewals_30d} renewals soon`, text: 'Due in the next 30 days', to: '/renewals' });
+  if (data.reminders && data.reminders.due > 0) cards.push({ key: 'rem', icon: 'alarm', tint: '#BA1A1A', title: `${data.reminders.due} ${data.reminders.due === 1 ? 'reminder' : 'reminders'} due`, text: data.reminders.items[0]?.title ?? 'Today or late', to: '/reminders' });
+  if (data.dues && data.dues.owed > 0) cards.push({ key: 'due', icon: 'hourglass', tint: data.dues.overdue > 0 ? '#BA1A1A' : '#FF553A', title: `Owed ${rupees(data.dues.owed, { decimals: false })}`,
+    text: data.dues.overdue > 0 ? `${rupees(data.dues.overdue, { decimals: false })} overdue · ${data.dues.overdue_customers} late` : `${data.dues.customers} ${data.dues.customers === 1 ? 'customer' : 'customers'} · pay later`, to: '/dues' });
   if (data.services && data.services.overdue > 0) cards.push({ key: 'd', icon: 'alarm', tint: '#BA1A1A', title: `Overdue ${rupees(data.services.overdue, { decimals: false })}`, text: `${rupees(data.services.outstanding, { decimals: false })} to collect in all`, to: '/customers' });
   if (!cards.length) return null;
   return (

@@ -20,6 +20,8 @@ export default function More() {
       <Section title="Business">
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
           {can('sales.view') ? <Row icon="people-outline" title="Customers" subtitle={f?.it_services ? 'Shoppers and service clients with dues' : 'Who buys from you'} onPress={() => router.push('/customers')} /> : null}
+          {can('sales.view') ? <Row icon="hourglass" title="Customer dues" subtitle="Pay-later bills · take payment, remind on WhatsApp" onPress={() => router.push('/dues')} /> : null}
+          {boot?.user.is_owner ? <Row icon="alarm-outline" title="Reminders" subtitle="Your reminders, GST dates, plan, quotation follow-ups" onPress={() => router.push('/reminders')} /> : null}
           {boot?.user.is_owner ? <Row icon="stats-chart-outline" title="Reports" subtitle="Sales, GST, top items, payments" onPress={() => router.push('/reports')} /> : null}
           {f?.it_services && can('sales.view') ? <Row icon="refresh-circle-outline" title="Renewals" subtitle="Domains, hosting, SSL due soon" onPress={() => router.push('/renewals')} /> : null}
         </Glass>

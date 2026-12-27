@@ -5,11 +5,13 @@ import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { LogoMark } from '@/components/Logo';
 import { Backdrop, Button, T } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
 import { FONT_FILES, font } from '@/lib/fonts';
 import { OrderAlertsProvider } from '@/lib/orderAlerts';
+import { useReminderTaps } from '@/lib/reminderAlerts';
 
 export default function RootLayout() {
   // Crane's typeface. Text shows in the phone's font for a moment if the files are slow; never a blank screen.
@@ -30,6 +32,7 @@ export default function RootLayout() {
 
 function Navigator() {
   const { ready, token, boot, colors, error, reload, signOut } = useAuth();
+  useReminderTaps();
   if (ready && token && !boot) {
     // Signed in, but the shop could not be loaded (offline, or the website is being updated): say so, never spin for ever.
     return (
@@ -46,7 +49,9 @@ function Navigator() {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Backdrop />
-        <ActivityIndicator size="large" color={colors.brandText} />
+        {/* Matches the launch screen: the logo, then a small spinner under it. */}
+        <LogoMark size={120} />
+        <ActivityIndicator color={colors.brandText} style={{ marginTop: 24 }} />
       </View>
     );
   }
@@ -65,6 +70,7 @@ function Navigator() {
       }}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" options={{ headerShown: false }} />
+          <Stack.Screen name="signup" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -81,6 +87,8 @@ function Navigator() {
           <Stack.Screen name="online/[id]" options={{ title: 'Order' }} />
           <Stack.Screen name="price-ideas" options={{ title: 'Price ideas' }} />
           <Stack.Screen name="renewals" options={{ title: 'Renewals' }} />
+          <Stack.Screen name="dues" options={{ title: 'Customer dues' }} />
+          <Stack.Screen name="reminders" options={{ title: 'Reminders' }} />
           <Stack.Screen name="printer" options={{ title: 'Printer' }} />
           <Stack.Screen name="team/index" options={{ title: 'Staff and roles' }} />
           <Stack.Screen name="team/staff" options={{ title: 'Staff' }} />

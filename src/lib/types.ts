@@ -23,6 +23,8 @@ export type Bootstrap = {
   tax_rates: { id: number; name: string; rate: number }[];
   units: Record<string, string>;
   payment_methods: Record<string, string>;
+  /** Pay-later (credit) bills; missing on servers before 1.14.9. */
+  credit?: { pay_later: boolean; credit_days: number };
   order_types: Record<string, string>;
   states: Record<string, string>;
   product_form?: {
@@ -69,6 +71,7 @@ export type Page<T> = { data: T[]; page: number; next_page: number | null; total
 export type SaleRow = {
   id: number; number: string; date: string; status: 'completed' | 'cancelled'; customer: string | null; phone: string | null; gstin: string | null;
   order_type: string | null; token: number | null; total: number; paid: number; change: number; methods: string[];
+  balance?: number; due_date?: string | null;
 };
 
 export type InvoiceItem = {
@@ -78,6 +81,8 @@ export type InvoiceItem = {
 
 export type Invoice = {
   number: string; date: string; supply_type: string; is_b2b: boolean;
+  /** Pay-later bills (servers 1.14.9+): still owed, and the date to pay by ("03 Jan 2027"). */
+  balance?: number; due_date?: string | null;
   seller: { name: string; legal_name: string | null; address: string | null; phone: string | null; email: string | null; gstin: string | null; state: string; logo: string | null };
   buyer: { name: string; phone: string | null; address: string | null; gstin: string | null };
   place_of_supply: string;
@@ -101,6 +106,9 @@ export type Totals = { gross: number; discount: number; taxable: number; cgst: n
 export type Dashboard = {
   /** false for staff: sales figures are the owner's. */
   owner_view?: boolean;
+  /** Owner only, servers 1.14.9+: customer dues and reminders due today or late. */
+  dues?: DuesSummary;
+  reminders?: { due: number; items: Pick<ReminderItem, 'kind' | 'title' | 'date' | 'state' | 'days' | 'amount'>[] };
   today: { bills: number; total: number } | null;
   yesterday: number | null;
   last7: { date: string; total: number }[];
@@ -163,3 +171,20 @@ export type Team = {
   staff: Staff[]; roles: StaffRole[]; can: { key: string; label: string }[]; owner_only: string;
   branches: { id: number; name: string }[]; limit: number | null; used: number;
 };
+
+export type DueCustomer = {
+  phone: string; name: string | null; owed: number; bills: number; oldest_due: string | null; overdue: boolean; days_overdue: number; reminded_at: string | null;
+  sales: { id: number; invoice_no: string; date: string; total: number; paid: number; balance: number; due_date: string | null }[];
+};
+export type DuesSummary = { owed: number; customers: number; overdue: number; overdue_customers: number };
+
+export type ReminderKind = 'own' | 'follow_up' | 'gst' | 'plan' | 'dues';
+export type ReminderItem = {
+  key: string; kind: ReminderKind; title: string; note: string | null; date: string; amount: number | null;
+  state: 'overdue' | 'today' | 'soon' | 'later'; days: number; id: number | null; link: string | null; repeat: string | null; notice: number;
+};
+export type OwnReminder = {
+  id: number; title: string; note: string | null; amount: number | null; due_on: string; repeat: string; notify_days_before: number; done: boolean;
+  document: { id: number; number: string } | null;
+};
+export type ReminderSettings = { pay_later: boolean; credit_days: number; whatsapp_dues: boolean; remind_every: number; gst: string; email: boolean };

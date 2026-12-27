@@ -14,6 +14,7 @@ type AuthState = {
   boot: Bootstrap | null;
   error: string | null;
   signIn: (email: string, password: string) => Promise<void>;
+  signUp: (form: Record<string, unknown>) => Promise<void>;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
   can: (p: Permission) => boolean;
@@ -65,13 +66,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [load, server]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const deviceName = () => ('BilloMind app · ' + [Constants.deviceName, Platform.OS === 'ios' ? 'iPhone' : Platform.OS === 'android' ? 'Android' : 'Browser'].filter(Boolean).join(' · ')).slice(0, 100);
+
+  /** With a new token: signed in only once the shop's details have loaded; otherwise the error shows on the screen. */
+  const finish = useCallback(async (token: string) => {
     const s = server;
-    configureApi({ server: s, token: null });
-    const device = [Constants.deviceName, Platform.OS === 'ios' ? 'iPhone' : Platform.OS === 'android' ? 'Android' : 'Browser'].filter(Boolean).join(' · ');
-    const res = await api.post<{ token: string }>('/auth/token', { email: email.trim(), password, device_name: ('BilloMind app · ' + device).slice(0, 100) });
-    configureApi({ server: s, token: res.token }, () => { setToken(null); setBoot(null); });
-    // Signed in only once the shop's details have loaded; otherwise the error shows on the sign-in screen.
+    configureApi({ server: s, token }, () => { setToken(null); setBoot(null); });
     let b: Bootstrap;
     try {
       b = await api.get<Bootstrap>('/mobile/bootstrap');
@@ -83,12 +83,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       throw e;
     }
-    await storage.setJson(KEY, { server: s, token: res.token });
+    await storage.setJson(KEY, { server: s, token });
     await storage.setJson('billomind.boot', b);
     setError(null);
     setBoot(b);
-    setToken(res.token);
+    setToken(token);
   }, [server]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    configureApi({ server, token: null });
+    const res = await api.post<{ token: string }>('/auth/token', { email: email.trim(), password, device_name: deviceName() });
+    await finish(res.token);
+  }, [server, finish]);
+
+  /** A new business on the free trial, made from the app; the owner is signed in straight away. */
+  const signUp = useCallback(async (form: Record<string, unknown>) => {
+    configureApi({ server, token: null });
+    const res = await api.post<{ token: string }>('/auth/register', { ...form, device_name: deviceName() });
+    await finish(res.token);
+  }, [server, finish]);
 
   const signOut = useCallback(async () => {
     try { await api.del('/auth/token'); } catch { /* offline: forget it here anyway */ }
@@ -106,11 +119,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [load]);
 
   const value = useMemo<AuthState>(() => ({
-    ready, server, token, boot, error, signIn, signOut,
+    ready, server, token, boot, error, signIn, signUp, signOut,
     reload,
     can: (p) => !!boot?.user.permissions.includes(p),
     colors: palette(boot?.business.theme ?? DEFAULT_THEME, dark),
-  }), [ready, server, token, boot, error, signIn, signOut, reload, dark]);
+  }), [ready, server, token, boot, error, signIn, signUp, signOut, reload, dark]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,14 +1,17 @@
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Field, Glass, Screen, T } from '@/components/ui';
+import { LogoMark, Wordmark } from '@/components/Logo';
+import { Backdrop, Button, Field, Glass, T } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { storage } from '@/lib/storage';
-import { Icon } from '@/components/Icon';
 
 export default function Login() {
   const { signIn, colors } = useAuth();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,26 +34,39 @@ export default function Login() {
     }
   };
 
+  // Welcome: the BilloMind logo on a coral band, the sign-in card over its lower edge.
   return (
-    <Screen edges={['top', 'bottom']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={{ alignItems: 'center', marginTop: 48, marginBottom: 24 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.appBarLine, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="receipt" size={36} color={colors.onAppBar} />
+    <View style={{ flex: 1 }}>
+      <Backdrop />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}>
+          <View style={{ backgroundColor: '#FF3654', paddingTop: insets.top + 56, paddingBottom: 88, alignItems: 'center', borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
+            <View style={{ borderRadius: 30, boxShadow: '0 10px 28px rgba(120,0,20,0.28)' }}>
+              <LogoMark size={104} on="coral" />
+            </View>
+            <View style={{ marginTop: 18 }}><Wordmark size={34} on="coral" /></View>
+            <T color="#FFFFFF" size={15} style={{ marginTop: 6, opacity: 0.92 }}>Billing, stock and GST on your phone</T>
           </View>
-          <T size={28} weight="800" style={{ marginTop: 14 }}>BilloMind</T>
-          <T muted>Billing, stock and GST on your phone</T>
-        </View>
-        <Glass strong>
-          <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
-            textContentType="username" placeholder="you@shop.com" error={err?.field('email')} />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password"
-            onSubmitEditing={submit} returnKeyType="go" error={err?.field('password')} />
-          {err && !err.field('email') && !err.field('password') ? <T color={colors.danger} style={{ marginBottom: 10 }}>{err.message}</T> : null}
-          <Button title="Sign in" icon="log-in-outline" onPress={submit} busy={busy} disabled={!email || !password} />
-        </Glass>
-        <T muted size={12} style={{ textAlign: 'center', marginTop: 8 }}>Use your BilloMind email and password. Staff see only what their role allows.</T>
+          <View style={{ paddingHorizontal: 16, marginTop: -56 }}>
+            <Glass strong style={{ paddingTop: 4 }}>
+              <T size={20} weight="800" style={{ marginBottom: 2 }}>Welcome back</T>
+              <T muted size={13} style={{ marginBottom: 14 }}>Sign in to your shop</T>
+              <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
+                textContentType="username" placeholder="you@shop.com" error={err?.field('email')} />
+              <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password"
+                onSubmitEditing={submit} returnKeyType="go" error={err?.field('password')} />
+              {err && !err.field('email') && !err.field('password') ? <T color={colors.danger} style={{ marginBottom: 10 }}>{err.message}</T> : null}
+              <Button title="Sign in" icon="log-in-outline" onPress={submit} busy={busy} disabled={!email || !password} />
+            </Glass>
+            <T muted size={12} style={{ textAlign: 'center', marginTop: 8 }}>Use your BilloMind email and password. Staff see only what their role allows.</T>
+            <Glass style={{ marginTop: 14, alignItems: 'center' }}>
+              <T weight="700">New to BilloMind?</T>
+              <T muted size={13} style={{ marginBottom: 10, textAlign: 'center' }}>Create your business account here in the app. The free trial starts straight away.</T>
+              <Button title="Create a free account" kind="ghost" icon="person-add-outline" onPress={() => router.push('/signup')} style={{ alignSelf: 'stretch' }} />
+            </Glass>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
-    </Screen>
+    </View>
   );
 }

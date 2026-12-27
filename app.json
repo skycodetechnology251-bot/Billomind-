@@ -20,7 +20,7 @@
     "android": {
       "package": "com.skycode.billomind",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FF3654",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -76,7 +76,26 @@
           "enableBackgroundRecording": false
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFAF5",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0A1630"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FF3654", "icon": "./assets/android-icon-monochrome.png"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

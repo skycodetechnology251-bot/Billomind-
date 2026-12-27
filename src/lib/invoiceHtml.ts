@@ -8,7 +8,7 @@ const esc = (s: string | number | null | undefined) =>
 
 export function invoiceHtml(sale: SaleDetail, opts: { thermal?: boolean; brand?: string } = {}): string {
   const inv = sale.invoice;
-  const brand = opts.brand ?? '#0b8565';
+  const brand = opts.brand ?? '#CF2C44';
   const t = inv.totals;
   const thermal = !!opts.thermal;
   const rows = inv.items.map((it, i) => `
@@ -86,6 +86,7 @@ export function invoiceHtml(sale: SaleDetail, opts: { thermal?: boolean; brand?:
       <tr class="grand"><td>Total</td><td class="r">₹${amount(t.total)}</td></tr>
       ${inv.payments.map((p) => `<tr><td class="m">Paid · ${esc(p.method)}</td><td class="r m">${amount(p.amount)}</td></tr>`).join('')}
       ${inv.change ? `<tr><td class="m">Change</td><td class="r m">${amount(inv.change)}</td></tr>` : ''}
+      ${inv.balance ? `<tr class="grand"><td>Balance due</td><td class="r">₹${amount(inv.balance)}</td></tr>${inv.due_date ? `<tr><td colspan="2" class="m">Please pay by ${esc(inv.due_date)}</td></tr>` : ''}` : ''}
     </table>
   </div>
   <div class="words">${esc(inv.amount_in_words)}</div>

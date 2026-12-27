@@ -1,3 +1,4 @@
+account_balance
 add
 add_circle
 alarm
@@ -23,6 +24,7 @@ description
 do_not_disturb_on
 done_all
 error
+event
 expand_less
 expand_more
 flash_off
@@ -30,6 +32,7 @@ flash_on
 flight
 group
 home
+hourglass_top
 image
 inventory_2
 light_mode
@@ -59,3 +62,4 @@ sync
 trending_down
 trending_up
 verified_user
+workspace_premium

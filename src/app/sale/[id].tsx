@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
@@ -43,6 +43,12 @@ export default function Sale() {
     <Screen>
       <Stack.Screen options={{ title: sale.number }} />
       {fresh ? <Glass style={{ borderColor: colors.good }}><T weight="700" color={colors.good}>Bill saved{sale.change ? ` · give back ${rupees(sale.change)}` : ''}</T></Glass> : null}
+      {inv.balance ? (
+        <Glass style={{ borderColor: colors.warn }}>
+          <T weight="700">Pay later: {rupees(inv.balance)} still owed{inv.due_date ? `, by ${inv.due_date}` : ''}</T>
+          {can('sales.create') ? <Button title="Customer dues" small kind="ghost" icon="hourglass" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => router.push('/dues')} /> : null}
+        </Glass>
+      ) : null}
 
       <Glass strong>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
