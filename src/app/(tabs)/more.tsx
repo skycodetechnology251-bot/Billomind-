@@ -21,6 +21,10 @@ export default function More() {
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
           {can('sales.view') ? <Row icon="people-outline" title="Customers" subtitle={f?.it_services ? 'Shoppers and service clients with dues' : 'Who buys from you'} onPress={() => router.push('/customers')} /> : null}
           {can('sales.view') ? <Row icon="hourglass" title="Customer dues" subtitle="Pay-later bills · take payment, remind on WhatsApp" onPress={() => router.push('/dues')} /> : null}
+          {can('expenses.manage') ? <Row icon="receipt-outline" title="Expenses" subtitle="Rent, salaries, bills — for Profit & Loss" onPress={() => router.push('/expenses')} /> : null}
+          {boot?.user.is_owner ? <Row icon="trending-up-outline" title="Accounts and GST" subtitle="Profit & Loss, Balance sheet, GST to pay" onPress={() => router.push('/accounts')} /> : null}
+          {can('stock.adjust') && !f?.it_services ? <Row icon="cube-outline" title="Godowns" subtitle="Stock in store rooms; move it to the shop" onPress={() => router.push('/godowns')} /> : null}
+          {can('sales.refund') ? <Row icon="trash-outline" title="Recycle bin" subtitle="Bring back cancelled bills and deleted drafts" onPress={() => router.push('/bin')} /> : null}
           {boot?.user.is_owner ? <Row icon="alarm-outline" title="Reminders" subtitle="Your reminders, GST dates, plan, quotation follow-ups" onPress={() => router.push('/reminders')} /> : null}
           {boot?.user.is_owner ? <Row icon="stats-chart-outline" title="Reports" subtitle="Sales, GST, top items, payments" onPress={() => router.push('/reports')} /> : null}
           {f?.it_services && can('sales.view') ? <Row icon="refresh-circle-outline" title="Renewals" subtitle="Domains, hosting, SSL due soon" onPress={() => router.push('/renewals')} /> : null}
@@ -39,6 +43,8 @@ export default function More() {
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
             {can('billing.manage') ? <Row icon="card-outline" title="Plan and billing" subtitle="Your BilloMind plan · pay or renew with Razorpay" onPress={() => router.push('/billing')} /> : null}
             {boot?.user.is_owner ? <Row icon="people-circle-outline" title="Staff and roles" subtitle="Add staff, choose what each role can do" onPress={() => router.push('/team')} /> : null}
+            {boot?.user.is_owner ? <Row icon="calendar" title="Attendance and payroll" subtitle="Mark attendance, pay salaries" onPress={() => router.push('/payroll')} /> : null}
+            {boot?.user.is_owner ? <Row icon="card-outline" title="Business card" subtitle="Share your digital visiting card" onPress={() => router.push('/card')} /> : null}
             {boot?.user.is_owner ? <Row icon="backup" title="Backup" subtitle="Save to your Google Drive or this phone · restore" onPress={() => router.push('/backup')} /> : null}
           </Glass>
         </Section>

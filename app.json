@@ -33,7 +33,10 @@
         "android.permission.BLUETOOTH_SCAN",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -93,7 +96,8 @@
       [
         "expo-notifications",
         {
-          "color": "#FF3654", "icon": "./assets/android-icon-monochrome.png"
+          "color": "#FF3654",
+          "icon": "./assets/android-icon-monochrome.png"
         }
       ]
     ],

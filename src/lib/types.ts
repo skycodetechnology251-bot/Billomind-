@@ -1,7 +1,7 @@
 /** Shapes returned by the BilloMind mobile API (money in paise). */
 
 export type Permission = 'pos.use' | 'sales.create' | 'sales.view' | 'sales.refund' | 'products.view' | 'products.manage' | 'stock.adjust'
-  | 'customers.manage' | 'reports.view' | 'settings.manage' | 'billing.manage';
+  | 'customers.manage' | 'reports.view' | 'settings.manage' | 'billing.manage' | 'expenses.manage';
 
 export type Theme = {
   key: string; c50: string; c100: string; c500: string; c600: string; c700: string; accent: string | null;
@@ -25,6 +25,8 @@ export type Bootstrap = {
   payment_methods: Record<string, string>;
   /** Pay-later (credit) bills; missing on servers before 1.14.9. */
   credit?: { pay_later: boolean; credit_days: number };
+  /** Loyalty points (servers 1.15.0+); point_value in paise. */
+  loyalty?: { on: boolean; earn_per_100: number; point_value: number; min_redeem: number };
   order_types: Record<string, string>;
   states: Record<string, string>;
   product_form?: {

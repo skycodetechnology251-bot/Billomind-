@@ -91,6 +91,13 @@ function Navigator() {
           <Stack.Screen name="dues" options={{ title: 'Customer dues' }} />
           <Stack.Screen name="reminders" options={{ title: 'Reminders' }} />
           <Stack.Screen name="backup" options={{ title: 'Backup' }} />
+          <Stack.Screen name="crm/[phone]" options={{ title: 'Customer' }} />
+          <Stack.Screen name="expenses" options={{ title: 'Expenses' }} />
+          <Stack.Screen name="accounts" options={{ title: 'Accounts and GST' }} />
+          <Stack.Screen name="bin" options={{ title: 'Recycle bin' }} />
+          <Stack.Screen name="godowns" options={{ title: 'Godowns' }} />
+          <Stack.Screen name="payroll" options={{ title: 'Attendance and payroll' }} />
+          <Stack.Screen name="card" options={{ title: 'Business card' }} />
           <Stack.Screen name="printer" options={{ title: 'Printer' }} />
           <Stack.Screen name="team/index" options={{ title: 'Staff and roles' }} />
           <Stack.Screen name="team/staff" options={{ title: 'Staff' }} />

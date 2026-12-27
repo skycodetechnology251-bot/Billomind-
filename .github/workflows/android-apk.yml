@@ -66,7 +66,7 @@ jobs:
         working-directory: android
         run: |
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a 2>&1 | tee ../gradle.log
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a 2>&1 | tee ../gradle.log
 
       - name: Show build errors
         if: failure()
@@ -94,6 +94,8 @@ jobs:
             "$BT/zipalign" -f -p 4 "$APK" "$OUT"
             # For signing elsewhere with the owner's key: the APK plus Android's own signing tool (Apache 2.0).
             mkdir -p tosign && cp "$OUT" tosign/BilloMind-${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}-to-sign.apk && cp "$BT/lib/apksigner.jar" tosign/
+            # The Android App Bundle for Google Play, to be signed with the upload key the same way.
+            cp android/app/build/outputs/bundle/release/app-release.aab tosign/BilloMind-${{ steps.v.outputs.version }}-${{ steps.v.outputs.code }}-to-sign.aab
           fi
           "$BT/apksigner" verify --print-certs "$OUT" | head -n 4
           ls -la out

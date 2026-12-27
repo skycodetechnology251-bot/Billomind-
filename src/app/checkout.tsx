@@ -35,6 +35,18 @@ export default function Checkout() {
   const [dueDays, setDueDays] = useState(credit?.credit_days ?? 7);
   const nowPaid = Math.min(total, toPaise(paidNow));
   const phoneOk = cart.customer.phone.replace(/\D/g, '').length >= 10;
+  // Loyalty: the customer's points, looked up once their phone number is on the bill.
+  const loyalty = boot?.loyalty;
+  const [pts, setPts] = useState(0);
+  const [usePts, setUsePts] = useState(false);
+  useEffect(() => {
+    if (!loyalty?.on || !phoneOk) return;
+    let live = true;
+    api.get<{ points: number }>('/mobile/pos/points', { phone: cart.customer.phone.replace(/\D/g, '') }).then((r) => { if (live) setPts(r.points); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [loyalty?.on, phoneOk, cart.customer.phone]);
+  const canUse = !!loyalty?.on && phoneOk && pts >= (loyalty?.min_redeem ?? 0) && pts > 0;
+  const pointsOff = usePts && canUse ? Math.min(total, pts * (loyalty?.point_value ?? 0)) : 0;
 
   useEffect(() => { if (cafe && cart.orderType === 'counter') cart.setOrderType('takeaway'); }, [cafe]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -59,7 +71,8 @@ export default function Checkout() {
     setErr(null);
     try {
       const res = await api.post<{ id: number; invoice_no: string; change: number }>('/mobile/pos/checkout', { ...cart.payload(), client_uuid: cart.clientUuid, payments: payments(),
-        ...(later ? { pay_later: true, due_date: dueDate(dueDays) } : {}) });
+        ...(later ? { pay_later: true, due_date: dueDate(dueDays) } : {}),
+        ...(pointsOff > 0 ? { redeem_points: pts } : {}) });
       cart.clear();
       // Print straight away when a Bluetooth printer is set to auto-print.
       const cfg = await printer.load();
@@ -127,6 +140,12 @@ export default function Checkout() {
         ) : null}
         {method !== 'cash' || split ? <Field label="Reference (optional)" value={reference} onChangeText={setReference} placeholder="UPI / card ref. no." /> : null}
       </Glass>
+
+      {canUse ? (
+        <Glass>
+          <Toggle label={`Use ${pts} loyalty points`} hint={`About ${rupees(Math.min(total, pts * (loyalty?.point_value ?? 0)))} off this bill (the bill works out the exact GST)`} value={usePts} onChange={setUsePts} />
+        </Glass>
+      ) : null}
 
       {credit?.pay_later ? (
         <Glass>

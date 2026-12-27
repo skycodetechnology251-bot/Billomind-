@@ -82,6 +82,7 @@ export default function Customers() {
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
             {data.customers.length === 0 ? <Empty icon="people-outline" title="No customers yet" text="Add the customer's phone on a bill to see them here." /> : data.customers.map((c) => (
               <Row key={c.phone} title={c.name} subtitle={`${c.phone} · ${c.bills} bill(s) · last ${shortDate(c.last_at)}`}
+                onPress={can('customers.manage') ? () => router.push({ pathname: '/crm/[phone]', params: { phone: c.phone } }) : undefined}
                 right={<View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <T weight="700">{rupees(c.spent, { decimals: false })}</T>
                   <Pressable onPress={() => Linking.openURL(`https://wa.me/${waNumber(c.phone)}`)} accessibilityRole="button" accessibilityLabel={`WhatsApp ${c.name}`} hitSlop={8}>
