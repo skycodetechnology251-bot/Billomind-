@@ -16,7 +16,7 @@ export type Bootstrap = {
   user: { id: number; name: string; email: string; is_owner?: boolean; permissions: Permission[] };
   business: { id: number; name: string; legal_name: string | null; gstin: string | null; state_code: string; phone: string | null; email: string | null;
     address: string | null; logo: string | null; types: string[]; theme: Theme };
-  features: { cafe: boolean; garments: boolean; it_services: boolean; online_store: boolean };
+  features: { cafe: boolean; garments: boolean; it_services: boolean; online_store: boolean; personal?: boolean };
   invoice: { template: string; footer: string | null; terms: string | null; upi_id: string | null; show_savings: boolean };
   branches: { id: number; name: string }[];
   categories: { id: number; name: string }[];

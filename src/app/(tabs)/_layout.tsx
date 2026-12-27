@@ -15,6 +15,7 @@ export default function TabsLayout() {
   const { newOrders } = useOrderAlerts();
   const online = !!boot?.features.online_store && can('sales.view');
   const count = cart.lines.length;
+  const personal = !!boot?.features.personal;
   return (
     <Tabs screenOptions={{
       headerShown: false,
@@ -27,15 +28,16 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color, size, focused }) => <TabIcon name="home" color={color as string} size={size} focused={focused} /> }} />
       <Tabs.Screen name="bill" options={{
-        title: 'Bill', href: can('pos.use') ? undefined : null, tabBarBadge: count || undefined,
+        title: 'Bill', href: can('pos.use') && !personal ? undefined : null, tabBarBadge: count || undefined,
         tabBarIcon: ({ color, size, focused }) => <TabIcon name="calculator" color={color as string} size={size} focused={focused} />,
       }} />
-      <Tabs.Screen name="products" options={{ title: 'Products', href: can('products.view') ? undefined : null, tabBarIcon: ({ color, size, focused }) => <TabIcon name="pricetags" color={color as string} size={size} focused={focused} /> }} />
+      <Tabs.Screen name="products" options={{ title: 'Products', href: can('products.view') && !personal ? undefined : null, tabBarIcon: ({ color, size, focused }) => <TabIcon name="pricetags" color={color as string} size={size} focused={focused} /> }} />
       <Tabs.Screen name="orders" options={{
-        title: 'Orders', href: online ? undefined : null, tabBarBadge: newOrders || undefined, tabBarBadgeStyle: { backgroundColor: colors.deal, color: colors.onDeal },
+        title: 'Orders', href: online && !personal ? undefined : null, tabBarBadge: newOrders || undefined, tabBarBadgeStyle: { backgroundColor: colors.deal, color: colors.onDeal },
         tabBarIcon: ({ color, size, focused }) => <TabIcon name="bag-handle" color={color as string} size={size} focused={focused} />,
       }} />
-      <Tabs.Screen name="sales" options={{ title: 'Bills', href: can('sales.view') ? undefined : null, tabBarIcon: ({ color, size, focused }) => <TabIcon name="receipt" color={color as string} size={size} focused={focused} /> }} />
+      <Tabs.Screen name="groceries" options={{ title: 'Groceries', href: personal ? undefined : null, tabBarIcon: ({ color, size, focused }) => <TabIcon name="bag-handle" color={color as string} size={size} focused={focused} /> }} />
+      <Tabs.Screen name="sales" options={{ title: 'Bills', href: can('sales.view') && !personal ? undefined : null, tabBarIcon: ({ color, size, focused }) => <TabIcon name="receipt" color={color as string} size={size} focused={focused} /> }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: ({ color, size, focused }) => <TabIcon name="apps" color={color as string} size={size} focused={focused} /> }} />
     </Tabs>
   );

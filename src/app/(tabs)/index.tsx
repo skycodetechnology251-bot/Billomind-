@@ -5,6 +5,8 @@ import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-nativ
 
 import { Badge, Button, ErrorNote, Glass, Screen, Section, T, TopBar } from '@/components/ui';
 import { api } from '@/lib/api';
+import { CrazyShoppeLink } from '@/components/CrazyShoppeLink';
+import { PersonalHome } from '@/components/personal/PersonalHome';
 import { useAuth } from '@/lib/auth';
 import { font } from '@/lib/fonts';
 import { dateTime, rupees, shortDate } from '@/lib/money';
@@ -22,7 +24,13 @@ const label = (labels: Record<string, string> | undefined, m: string) => labels?
 const METHOD_COLOURS: Record<string, string> = { cash: '#16a34a', upi: '#7c3aed', card: '#2563eb', credit: '#d97706', bank: '#0891b2', wallet: '#db2777' };
 
 /** Home: today at a glance, quick actions, what needs attention, and the latest bills. */
+/** Personal accounts get their money home; shops get the shop home. */
 export default function Home() {
+  const { boot } = useAuth();
+  return boot?.features.personal ? <PersonalHome /> : <ShopHome />;
+}
+
+function ShopHome() {
   const { boot, colors, can } = useAuth();
   const { data, error, status, loading, reload } = useApi<Dashboard>('/mobile/dashboard');
   const { newOrders } = useOrderAlerts();
@@ -99,6 +107,7 @@ export default function Home() {
             </View>
           </Glass>
 
+          <CrazyShoppeLink />
           <Attention data={data} />
 
           {data.payments_today && data.payments_today.length ? <PaymentsToday rows={data.payments_today} /> : null}

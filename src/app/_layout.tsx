@@ -98,6 +98,9 @@ function Navigator() {
           <Stack.Screen name="godowns" options={{ title: 'Godowns' }} />
           <Stack.Screen name="payroll" options={{ title: 'Attendance and payroll' }} />
           <Stack.Screen name="card" options={{ title: 'Business card' }} />
+          <Stack.Screen name="family" options={{ title: 'Family' }} />
+          <Stack.Screen name="grocery/index" options={{ title: 'Grocery lists' }} />
+          <Stack.Screen name="grocery/[id]" options={{ title: 'Grocery list' }} />
           <Stack.Screen name="printer" options={{ title: 'Printer' }} />
           <Stack.Screen name="team/index" options={{ title: 'Staff and roles' }} />
           <Stack.Screen name="team/staff" options={{ title: 'Staff' }} />

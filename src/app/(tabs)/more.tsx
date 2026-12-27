@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import React from 'react';
 import { View } from 'react-native';
 
+import { CrazyShoppeDisconnect } from '@/components/CrazyShoppeLink';
 import { Button, Chip, Glass, Row, Screen, Section, T, Toggle, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { setAddSound, useAddSound } from '@/lib/sound';
@@ -13,10 +14,24 @@ const APPEARANCES: [Appearance, string][] = [['light', 'Light'], ['dark', 'Dark'
 export default function More() {
   const { boot, can, signOut } = useAuth();
   const f = boot?.features;
+  const personal = !!f?.personal;
   const appearance = useAppearance();
   const sound = useAddSound();
   return (
     <Screen header={<TopBar title="More" subtitle={boot?.business.name} />}>
+      {personal ? (
+        <Section title="Home">
+          <Glass padded={false} style={{ paddingHorizontal: 14 }}>
+            <Row icon="receipt-outline" title="Money book" subtitle="All income and expenses, with bills attached" onPress={() => router.push('/expenses')} />
+            <Row icon="bag-handle-outline" title="Grocery lists" subtitle="Shared with your family" onPress={() => router.push('/(tabs)/groceries')} />
+            {boot?.user.is_owner ? <Row icon="people-outline" title="Family" subtitle="Invite family members to join" onPress={() => router.push('/family')} /> : null}
+            {boot?.user.is_owner ? <Row icon="alarm-outline" title="Reminders" subtitle="Rent, EMI, bills to pay" onPress={() => router.push('/reminders')} /> : null}
+            {can('billing.manage') ? <Row icon="card-outline" title="Personal Plus" subtitle="No limits · pay with Razorpay" onPress={() => router.push('/billing')} /> : null}
+            {boot?.user.is_owner ? <Row icon="backup" title="Backup" subtitle="Save to your Google Drive or this phone · restore" onPress={() => router.push('/backup')} /> : null}
+          </Glass>
+        </Section>
+      ) : (
+        <>
       <Section title="Business">
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
           {can('sales.view') ? <Row icon="people-outline" title="Customers" subtitle={f?.it_services ? 'Shoppers and service clients with dues' : 'Who buys from you'} onPress={() => router.push('/customers')} /> : null}
@@ -34,6 +49,7 @@ export default function More() {
         <Section title="CrazyShoppe">
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
             {can('sales.view') ? <Row icon="bag-handle-outline" title="Online orders" subtitle="Pack, ship and track website orders" onPress={() => router.push('/online')} /> : null}
+            {boot?.user.is_owner ? <CrazyShoppeDisconnect /> : null}
             {can('products.manage') ? <Row icon="sparkles-outline" title="Price ideas" subtitle="Other sellers' prices for the same product" onPress={() => router.push('/price-ideas')} /> : null}
           </Glass>
         </Section>
@@ -49,6 +65,8 @@ export default function More() {
           </Glass>
         </Section>
       ) : null}
+        </>
+      )}
       <Section title="This phone">
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
           <Row icon="print-outline" title="Printer" subtitle="Bluetooth receipt printer, paper size, auto-print" onPress={() => router.push('/printer')} />

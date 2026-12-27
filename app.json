@@ -99,6 +99,12 @@
           "color": "#FF3654",
           "icon": "./assets/android-icon-monochrome.png"
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BilloMind uses your location once, to fill in your city and state when you sign up."
+        }
       ]
     ],
     "experiments": {
