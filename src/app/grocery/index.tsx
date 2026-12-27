@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -7,7 +8,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 
-type Groups = { groups: { id: number; title: string; open: number; bought: number; unavailable: number; members: { id: number; name: string }[] }[]; can_manage: boolean };
+type Groups = { groups: { id: number; title: string; open: number; bought: number; unavailable: number; has_list: boolean; trips: number; last_trip: string | null; members: { id: number; name: string }[] }[]; can_manage: boolean };
 type Family = { members: { id: number; name: string; owner: boolean }[] };
 
 /** Grocery groups: shared lists with a title. The owner makes them and picks who is in each. */
@@ -37,10 +38,11 @@ export default function GroceryGroups({ header }: { header?: React.ReactNode } =
               <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`${g.title}, ${g.open} to buy`} onPress={() => router.push({ pathname: '/grocery/[id]', params: { id: String(g.id) } })}>
                 <Glass>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft }}><T size={24}>🛒</T></View>
+                    <LinearGradient colors={['#00A884', '#1B9BD1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 50, height: 50, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}><T size={25}>🛒</T></LinearGradient>
                     <View style={{ flex: 1 }}>
                       <T size={16} weight="800">{g.title}</T>
-                      <T size={12} muted>{g.open} to buy · {g.bought} bought{g.unavailable ? ` · ${g.unavailable} not available` : ''}</T>
+                      <T size={12} muted>{g.has_list ? `${g.open} to buy · ${g.bought} bought${g.unavailable ? ` · ${g.unavailable} not available` : ''}` : 'Shopping completed · start a new list'}</T>
+                      {g.trips ? <T size={11} muted>{g.trips} past list{g.trips === 1 ? '' : 's'}{g.last_trip ? ` · last ${new Date(g.last_trip).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}</T> : null}
                     </View>
                     <View style={{ flexDirection: 'row' }}>
                       {g.members.slice(0, 4).map((m, i) => (

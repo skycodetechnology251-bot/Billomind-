@@ -34,6 +34,7 @@ flash_off
 flash_on
 flight
 group
+history
 home
 hourglass_top
 image
@@ -60,6 +61,8 @@ search
 sell
 share
 shopping_bag
+shopping_cart
+shopping_cart_checkout
 south_west
 star
 storefront

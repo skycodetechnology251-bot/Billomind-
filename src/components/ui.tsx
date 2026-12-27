@@ -211,13 +211,15 @@ export function IconButton({ icon, onPress, label, color, size = 22 }: { icon: I
 export function Field({ label, error, hint, style, onFocus, onBlur, ...props }: TextInputProps & { label?: string; error?: string; hint?: string }) {
   const c = useColors();
   const [focus, setFocus] = useState(false);
+  // Layout (flex, width) belongs to the whole field, so two fields can share a row; the rest styles the box.
+  const { flex, flexGrow, flexShrink, flexBasis, width, minWidth, maxWidth, alignSelf, ...box } = (StyleSheet.flatten(style) ?? {}) as TextStyle;
   return (
-    <View style={{ marginBottom: 12 }}>
+    <View style={{ marginBottom: 12, flex, flexGrow, flexShrink, flexBasis, width, minWidth, maxWidth, alignSelf }}>
       {label ? <T size={13} weight="700" style={{ marginBottom: 6 }}>{label}</T> : null}
       <TextInput placeholderTextColor={c.placeholder} accessibilityLabel={label} {...props}
         onFocus={(e) => { setFocus(true); onFocus?.(e); }} onBlur={(e) => { setFocus(false); onBlur?.(e); }}
         style={[s.input, { backgroundColor: c.input, borderColor: error ? c.danger : focus ? c.brand : c.border, color: c.text },
-          focus ? { boxShadow: `0 0 0 4px ${c.brand}26` } : null, font('400'), style]} />
+          focus ? { boxShadow: `0 0 0 4px ${c.brand}26` } : null, font('400'), box]} />
       {error ? <T size={12} color={c.danger} style={{ marginTop: 4 }}>{error}</T> : hint ? <T size={12} muted style={{ marginTop: 4 }}>{hint}</T> : null}
     </View>
   );
