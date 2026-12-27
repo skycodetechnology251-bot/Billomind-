@@ -1,10 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Platform, Pressable, Switch, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Chip, Field, Glass, Loading, Screen, Section, T , WEB_SWITCH } from '@/components/ui';
 import { api, ApiError, photoPart } from '@/lib/api';
+import { shrinkPhoto } from '@/lib/photo';
 import { useAuth } from '@/lib/auth';
 import { paiseToInput } from '@/lib/money';
 import { KINDS, kindOf, kindsFor, type Kind } from '@/lib/productKinds';
@@ -39,6 +41,7 @@ function blank(k: Kind, boot: Bootstrap | null): Form {
 export default function EditProduct() {
   const { id, warn, errs, barcode: scannedCode } = useLocalSearchParams<{ id?: string; warn?: string; errs?: string; barcode?: string }>();
   const { boot, colors, can } = useAuth();
+  const insets = useSafeAreaInsets();
   const editing = !!id;
   const kinds = useMemo(() => kindsFor(boot?.business.types ?? []), [boot]);
   const [kind, setKind] = useState<Kind>(kinds[0]);
@@ -107,6 +110,24 @@ export default function EditProduct() {
     set({ sizes: f.sizes.includes(sz) ? f.sizes.filter((x) => x !== sz) : [...f.sizes, sz] });
   };
 
+  const [writing, setWriting] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  /** Asks BilloMind to write a short description from the name, kind and category; the owner can edit it after. */
+  const writeDescription = async () => {
+    if (!f.name.trim()) return;
+    setWriting(true); setAiNote(null);
+    try {
+      const cat = boot?.categories.find((c) => c.id === f.category_id)?.name;
+      const r = await api.post<{ description: string; source: 'ai' | 'rules' }>('/mobile/products/describe', { name: f.name.trim(), kind, category: cat ?? null, unit: f.unit, notes: f.description || null });
+      set({ description: r.description });
+      setAiNote(r.source === 'ai' ? 'Written by AI. Check it and change anything you like.' : 'A simple description. Change it as you like.');
+    } catch (e) {
+      setAiNote(e instanceof ApiError ? e.message : 'Could not write it now. Try again.');
+    } finally {
+      setWriting(false);
+    }
+  };
+
   const pick = async (camera: boolean) => {
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
     if (camera) {
@@ -114,7 +135,7 @@ export default function EditProduct() {
       if (!perm.granted) return;
     }
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (!r.canceled && r.assets[0]) setPhoto(r.assets[0].uri);
+    if (!r.canceled && r.assets[0]) setPhoto(await shrinkPhoto(r.assets[0].uri));
   };
 
   const online = !!boot?.features.online_store && can('products.manage') && kind !== 'services';
@@ -192,8 +213,18 @@ export default function EditProduct() {
   const units = Array.from(new Set([...spec.units, f.unit])).filter((u) => boot?.units[u]);
   const otherUnits = Object.keys(boot?.units ?? {}).filter((u) => !units.includes(u));
 
+  // The save button stays fixed at the bottom of the screen, above the phone's own buttons, so it is always one tap away.
+  const footer = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 + insets.bottom, backgroundColor: colors.glassStrong, borderTopWidth: 1, borderTopColor: colors.glassEdge, boxShadow: '0 -6px 18px rgba(0,0,0,0.08)' }}>
+      {err && Object.keys(err.errors).length === 0 ? <T color={colors.danger} weight="600" style={{ marginBottom: 8 }}>{err.message}</T> : null}
+      {err && Object.keys(err.errors).length > 0 ? <T color={colors.danger} style={{ marginBottom: 8 }}>Please fix the marked fields.</T> : null}
+      <Button title={editing ? 'Save changes' : style ? `Add style (${sizes.length} sizes)` : `Add ${spec.label.toLowerCase()}`} icon="checkmark" onPress={save} busy={busy}
+        disabled={!f.name || !f.sale_price} />
+    </View>
+  );
+
   return (
-    <Screen>
+    <Screen footer={footer}>
       <Stack.Screen options={{ title: editing ? 'Edit product' : spec.title }} />
 
       {!editing && kinds.length > 1 ? (
@@ -335,7 +366,16 @@ export default function EditProduct() {
           </View>
         ) : null}
         <Toggle label={kind === 'cafe' ? 'On the menu' : kind === 'services' ? 'In use' : 'On sale (shown in billing)'} value={f.is_active} onChange={(v) => set({ is_active: v })} />
-        <Field label="Description" value={f.description} onChangeText={(v) => set({ description: v })} multiline style={{ minHeight: 70, textAlignVertical: 'top' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+          <T size={13} weight="700">Description</T>
+          <Pressable accessibilityRole="button" accessibilityLabel="Write the description with AI" disabled={!f.name.trim() || writing} onPress={writeDescription} hitSlop={8}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, opacity: f.name.trim() ? 1 : 0.5, backgroundColor: colors.brandSoft }}>
+            {writing ? <ActivityIndicator size="small" color={colors.brandText} /> : <Icon name="sparkles" size={16} color={colors.brandText} />}
+            <T size={13} weight="700" color={colors.brandText}>{writing ? 'Writing…' : f.description ? 'Rewrite with AI' : 'Write with AI'}</T>
+          </Pressable>
+        </View>
+        <Field value={f.description} onChangeText={(v) => set({ description: v })} multiline maxLength={1000} placeholder={f.name.trim() ? 'Type it, or tap Write with AI' : 'Enter the name first, then tap Write with AI'} style={{ minHeight: 84, textAlignVertical: 'top' }}
+          hint={aiNote ?? undefined} />
       </Glass>
 
       {online ? (
@@ -390,10 +430,6 @@ export default function EditProduct() {
         </Section>
       ) : null}
 
-      {err && Object.keys(err.errors).length === 0 ? <T color={colors.danger} weight="600" style={{ marginBottom: 10 }}>{err.message}</T> : null}
-      {err && Object.keys(err.errors).length > 0 ? <T color={colors.danger} style={{ marginBottom: 10 }}>Please fix the marked fields.</T> : null}
-      <Button title={editing ? 'Save changes' : style ? `Add style (${sizes.length} sizes)` : `Add ${spec.label.toLowerCase()}`} icon="checkmark" onPress={save} busy={busy}
-        disabled={!f.name || !f.sale_price} />
     </Screen>
   );
 }

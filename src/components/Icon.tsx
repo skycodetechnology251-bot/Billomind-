@@ -21,7 +21,7 @@ export const ICONS = {
   scan: 'qr_code_scanner', search: 'search', share: 'share', 'shield-checkmark': 'verified_user', sparkles: 'auto_awesome',
   'stats-chart': 'bar_chart', trash: 'delete', 'trending-up': 'trending_up', 'trending-down': 'trending_down', star: 'star', radio: 'radio_button_checked',
   'arrow-down': 'south_west', 'arrow-up': 'north_east', 'pie-chart': 'donut_large', hourglass: 'hourglass_top', download: 'download', backup: 'backup', info: 'info', calendar: 'event', bank: 'account_balance', premium: 'workspace_premium',
-  storefront: 'storefront', history: 'history', cart: 'shopping_cart', 'cart-check': 'shopping_cart_checkout', payments: 'payments', dark: 'dark_mode', light: 'light_mode', menu: 'menu', 'arrow-back': 'arrow_back',
+  storefront: 'storefront', wallet: 'account_balance_wallet', history: 'history', cart: 'shopping_cart', 'cart-check': 'shopping_cart_checkout', payments: 'payments', dark: 'dark_mode', light: 'light_mode', menu: 'menu', 'arrow-back': 'arrow_back',
 } as const;
 
 type Base = keyof typeof ICONS;

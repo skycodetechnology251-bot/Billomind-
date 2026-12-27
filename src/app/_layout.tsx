@@ -1,6 +1,6 @@
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { Stack } from 'expo-router';
+import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
@@ -41,6 +41,18 @@ function Navigator() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
+  // Right after signing in or creating an account, go straight to the home screen; after signing out, to login.
+  // (The screen guards below do this too, but a sign-up screen opened on top of login could stay showing its spinner.)
+  const segments = useSegments();
+  const signedInNow = !!token && !!boot;
+  const onAuthScreen = segments[0] === 'login' || segments[0] === 'signup';
+  useEffect(() => {
+    if (!ready) return;
+    if (signedInNow && onAuthScreen) {
+      if (router.canDismiss()) router.dismissAll();
+      router.replace('/');
+    }
+  }, [ready, signedInNow, onAuthScreen]);
   if (ready && token && !boot) {
     // Signed in, but the shop could not be loaded (offline, or the website is being updated): say so, never spin for ever.
     return (

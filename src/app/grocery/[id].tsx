@@ -7,6 +7,7 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Button, ErrorNote, Field, Glass, IconButton, Loading, Screen, Section, T } from '@/components/ui';
 import { api, ApiError, photoPart } from '@/lib/api';
+import { shrinkPhoto } from '@/lib/photo';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 
@@ -80,7 +81,7 @@ export default function GroceryList() {
   };
   const pick = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.5, allowsEditing: true, aspect: [1, 1] });
-    if (!r.canceled && r.assets[0]) setPhoto(r.assets[0].uri);
+    if (!r.canceled && r.assets[0]) setPhoto(await shrinkPhoto(r.assets[0].uri, 640));
   };
 
   const items = data?.items ?? [];

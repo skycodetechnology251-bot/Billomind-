@@ -1,4 +1,5 @@
 account_balance
+account_balance_wallet
 add
 add_circle
 alarm

@@ -4,6 +4,7 @@ import { Image, View } from 'react-native';
 
 import { Button, Chip, Field, Glass, T } from '@/components/ui';
 import { api, ApiError, photoPart } from '@/lib/api';
+import { shrinkPhoto } from '@/lib/photo';
 import { useAuth } from '@/lib/auth';
 import { toPaise } from '@/lib/money';
 
@@ -30,7 +31,7 @@ export function MoneyEntry({ categories, incomeCategories, methods, income, onSa
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6 };
     if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return;
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (!r.canceled && r.assets[0]) setPhoto(r.assets[0].uri);
+    if (!r.canceled && r.assets[0]) setPhoto(await shrinkPhoto(r.assets[0].uri));
   };
 
   const save = async () => {
