@@ -1,10 +1,12 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { useColors } from '@/lib/auth';
 import { font } from '@/lib/fonts';
@@ -23,13 +25,29 @@ function newBackdrop(): TargetRef {
   return r;
 }
 
-/** The background behind every screen: plain light sandal (deep brown at night). */
+/** The background behind every screen: a soft coral–peach–sky wash with glowing colour blobs (deep navy at night). */
 export function Backdrop() {
   const c = useColors();
   // Registered when first rendered, so panels rendered after it on the same screen find it.
   const [ref] = useState(newBackdrop);
   useEffect(() => () => { const i = backdrops.indexOf(ref); if (i >= 0) backdrops.splice(i, 1); }, [ref]);
-  const art = <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]} />;
+  const art = (
+    <View style={StyleSheet.absoluteFill}>
+      <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 180" preserveAspectRatio="xMidYMid slice">
+        <Defs>
+          {c.blobs.map((col, i) => (
+            <RadialGradient key={i} id={`blob${i}`} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={col} stopOpacity={1} /><Stop offset="1" stopColor={col} stopOpacity={0} />
+            </RadialGradient>
+          ))}
+        </Defs>
+        <Circle cx="92" cy="12" r="48" fill="url(#blob0)" />
+        <Circle cx="4" cy="86" r="52" fill="url(#blob1)" />
+        <Circle cx="88" cy="168" r="50" fill="url(#blob2)" />
+      </Svg>
+    </View>
+  );
   return ANDROID_BLUR
     ? <BlurTargetView ref={ref} style={StyleSheet.absoluteFill} pointerEvents="none">{art}</BlurTargetView>
     : <View style={StyleSheet.absoluteFill} pointerEvents="none">{art}</View>;
@@ -53,7 +71,8 @@ export function TopBar({ title, subtitle, left, right, children, inset = true }:
   const c = useColors();
   const top = useSafeAreaInsets().top;
   return (
-    <View style={[s.topBar, { backgroundColor: c.appBar, paddingTop: (inset ? top : 0) + 10, boxShadow: c.dark ? `inset 0 -3px 0 ${c.appBarLine}` : '0 2px 6px rgba(0,0,0,0.06)' }]}>
+    <LinearGradient colors={c.dark ? ['#1A2A57', '#122247'] : ['#FF3654', '#FF553A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+      style={[s.topBar, { paddingTop: (inset ? top : 0) + 10, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, boxShadow: c.dark ? `inset 0 -2px 0 ${c.appBarLine}` : '0 6px 18px rgba(255,54,84,0.25)' }]}>
       {title ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
           {left}
@@ -65,7 +84,7 @@ export function TopBar({ title, subtitle, left, right, children, inset = true }:
         </View>
       ) : null}
       {children ? <View style={{ marginTop: title ? 10 : 0 }}>{children}</View> : null}
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -122,12 +141,15 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
  * A card: white, 8px corners, a sandal border and a soft shadow; rises in when it first shows.
  * (blur and strong are kept for callers; cards are solid white in this look.)
  */
-export function Glass({ children, style, padded = true, appear = true }: {
+export function Glass({ children, style, padded = true, appear = true, strong, blur }: {
   children: React.ReactNode; style?: StyleProp<ViewStyle>; strong?: boolean; padded?: boolean; blur?: boolean; appear?: boolean;
 }) {
   const c = useColors();
+  // Real blur on iOS and the web for every card; on Android only for strong panels (blurring many cards is slow there).
+  const frosted = blur ?? (!ANDROID_BLUR || !!strong);
   const panel = (
-    <View style={[s.glassWrap, { backgroundColor: c.surface, borderColor: c.border, boxShadow: c.shadow }, style]}>
+    <View style={[s.glassWrap, { backgroundColor: strong ? c.glassStrong : c.glass, borderColor: c.glassEdge, boxShadow: c.shadow, borderRadius: c.radius }, style]}>
+      {frosted ? <View style={[StyleSheet.absoluteFill, { borderRadius: c.radius, overflow: 'hidden' }]} pointerEvents="none"><Frost target={backdrops[backdrops.length - 1]} intensity={strong ? 50 : 35} /></View> : null}
       <View style={padded ? s.glassPad : undefined}>{children}</View>
     </View>
   );
@@ -282,7 +304,8 @@ export function Toggle({ label, value, onChange, hint, disabled }: { label: stri
 export function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
   const c = useColors();
   return (
-    <Glass style={{ flex: 1, minWidth: 100 }}>
+    <Glass style={{ flex: 1, minWidth: 100, overflow: 'hidden' }}>
+      <LinearGradient colors={statTint(label, c.dark)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <T size={12} muted weight="600" style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</T>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ marginTop: 4, fontSize: 22, color: tone ?? c.text }, font('800')]}>{value}</Text>
       {hint ? <T size={12} muted style={{ marginTop: 2 }}>{hint}</T> : null}
@@ -290,11 +313,20 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
   );
 }
 
+/** A soft colour wash for each stat tile, picked from its label so the same tile keeps its colour. */
+const TINTS = ['#FF3654', '#257de0', '#00b894', '#f2a600', '#6a4ce2', '#f47230'];
+function statTint(label: string, dark: boolean): [string, string] {
+  let h = 0;
+  for (const ch of label) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const col = TINTS[h % TINTS.length];
+  return [col + (dark ? '40' : '22'), col + '00'];
+}
+
 const s = StyleSheet.create({
   pad: { padding: 16 },
   topBar: { paddingHorizontal: 16, paddingBottom: 12 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, borderWidth: 1, paddingHorizontal: 14 },
-  glassWrap: { borderRadius: 8, borderWidth: 1, marginBottom: 12 },
+  glassWrap: { borderRadius: 18, borderWidth: 1, marginBottom: 12 },
   glassPad: { padding: 16 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingHorizontal: 4 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, borderWidth: 1, paddingVertical: 13, paddingHorizontal: 22 },

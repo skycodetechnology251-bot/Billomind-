@@ -60,21 +60,23 @@ export function palette(theme: Theme, dark: boolean) {
     muted: dark ? '#C9B8AE' : '#4E5874',
     border: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.12)') : '#F1DDCD',
     line: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.08)') : '#F6E4D5',
-    glass: dark ? surface : '#FFFFFF',
-    glassStrong: dark ? surface : '#FFFFFF',
+    // Glass: see-through panels over the colourful background (blurred where the phone can).
+    glass: dark ? 'rgba(18,34,71,0.62)' : 'rgba(255,255,255,0.64)',
+    glassStrong: dark ? 'rgba(18,34,71,0.82)' : 'rgba(255,255,255,0.82)',
+    glassEdge: dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.85)',
     input: dark ? 'rgba(0,0,0,0.28)' : '#FFFFFF',
     danger: dark ? '#FFB4AB' : '#BA1A1A',
     good: dark ? '#8FD694' : '#388E3C',
     warn: dark ? '#FDBD99' : '#A33A00',
-    // The page: near-white with a touch of peach.
-    gradient: dark ? [night, night, night] as const : [theme.bg ?? '#FFFAF5', theme.bg ?? '#FFFAF5', theme.bg ?? '#FFFAF5'] as const,
-    blobs: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
-    // Cards: 8px corners and a soft shadow.
-    radius: 8,
-    shadow: dark ? '0 2px 6px rgba(0,0,0,0.35)' : '0 2px 6px rgba(0,0,0,0.06)',
+    // The page: a soft colourful wash (coral, peach, sky) with three glowing blobs behind the glass.
+    gradient: dark ? ['#0A1630', '#101D3F', '#1A1238'] as const : ['#FFE4E9', '#FFF3E6', '#E6F0FF'] as const,
+    blobs: dark ? ['rgba(255,54,84,0.30)', 'rgba(34,88,181,0.45)', 'rgba(0,184,148,0.22)'] : ['rgba(255,54,84,0.30)', 'rgba(37,125,224,0.24)', 'rgba(0,184,148,0.22)'],
+    // Cards: rounded glass with a soft coloured shadow.
+    radius: 18,
+    shadow: dark ? '0 8px 24px rgba(0,0,0,0.35)' : '0 8px 24px rgba(207,44,68,0.10)',
     shadowSmall: dark ? '0 1px 4px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.06)',
     // The menu bar: white, the chosen tab on light peach.
-    bar: dark ? surface : '#FFFFFF',
+    bar: dark ? 'rgba(18,34,71,0.72)' : 'rgba(255,255,255,0.72)',
     barLine: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.1)') : '#F1DDCD',
     barPill: dark ? hexA(nightText, 0.16) : theme.c100,
   };

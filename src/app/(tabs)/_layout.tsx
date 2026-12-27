@@ -1,6 +1,7 @@
+import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router/tabs';
 import React, { useEffect, useState } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
 import { font } from '@/lib/fonts';
@@ -23,7 +24,8 @@ export default function TabsLayout() {
       tabBarInactiveTintColor: colors.muted,
       tabBarLabelStyle: { fontSize: 11, marginTop: 2, ...font('600') },
       // White menu bar with a sandal line; the chosen tab sits on a light sandal pill.
-      tabBarStyle: { position: 'absolute', borderTopWidth: 1, borderTopColor: colors.barLine, backgroundColor: colors.bar, elevation: 0, height: Platform.OS === 'web' ? 64 : undefined, paddingTop: 6, boxShadow: '0 -2px 6px rgba(0,0,0,0.05)' },
+      tabBarStyle: { position: 'absolute', borderTopWidth: 1, borderTopColor: colors.glassEdge, backgroundColor: colors.bar, elevation: 0, height: Platform.OS === 'web' ? 64 : undefined, paddingTop: 6, boxShadow: '0 -6px 20px rgba(207,44,68,0.08)' },
+      tabBarBackground: Platform.OS === 'android' ? undefined : () => <BlurView intensity={40} tint={colors.dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />,
       sceneStyle: { backgroundColor: 'transparent' },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color, size, focused }) => <TabIcon name="home" color={color as string} size={size} focused={focused} /> }} />
