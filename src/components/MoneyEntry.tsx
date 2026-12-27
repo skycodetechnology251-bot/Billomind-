@@ -4,7 +4,7 @@ import { Image, View } from 'react-native';
 
 import { Button, Chip, Field, Glass, T } from '@/components/ui';
 import { api, ApiError, photoPart } from '@/lib/api';
-import { shrinkPhoto } from '@/lib/photo';
+import { pickFromFiles, shrinkPhoto } from '@/lib/photo';
 import { useAuth } from '@/lib/auth';
 import { toPaise } from '@/lib/money';
 
@@ -78,7 +78,8 @@ export function MoneyEntry({ categories, incomeCategories, methods, income, onSa
           ) : (
             <View style={{ flexDirection: 'row', gap: 8, marginVertical: 6 }}>
               <Button title="Take photo" small kind="ghost" icon="camera-outline" onPress={() => pick(true)} />
-              <Button title="Choose" small kind="ghost" icon="images-outline" onPress={() => pick(false)} />
+              <Button title="Gallery" small kind="ghost" icon="images-outline" onPress={() => pick(false)} />
+              <Button title="Google Drive" small kind="ghost" icon="add-to-drive" onPress={async () => { const u = await pickFromFiles(); if (u) setPhoto(u); }} />
             </View>
           )}
           <T size={11} muted>Kept in Google Drive; only your account can open it.</T>

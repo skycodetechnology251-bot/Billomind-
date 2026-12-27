@@ -19,3 +19,14 @@ export async function shrinkPhoto(uri: string, max = 1280): Promise<string> {
     return uri;
   }
 }
+
+/**
+ * Picks a picture from Google Drive or the phone's files (the system file picker lists Google Drive, Downloads and
+ * other storage apps), made small enough to send. null when cancelled.
+ */
+export async function pickFromFiles(max = 1280): Promise<string | null> {
+  const { getDocumentAsync } = await import('expo-document-picker');
+  const r = await getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true, multiple: false });
+  if (r.canceled || !r.assets[0]) return null;
+  return shrinkPhoto(r.assets[0].uri, max);
+}

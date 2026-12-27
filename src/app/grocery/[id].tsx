@@ -7,7 +7,7 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Button, ErrorNote, Field, Glass, IconButton, Loading, Screen, Section, T } from '@/components/ui';
 import { api, ApiError, photoPart } from '@/lib/api';
-import { shrinkPhoto } from '@/lib/photo';
+import { pickFromFiles, shrinkPhoto } from '@/lib/photo';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 
@@ -244,6 +244,7 @@ export default function GroceryList() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 6 }}>
                         {photo ? <Image source={{ uri: photo }} style={{ width: 44, height: 44, borderRadius: 10 }} /> : null}
                         <Button title={photo ? 'Change photo' : 'Add a photo'} small kind="ghost" icon="camera" onPress={pick} />
+                        <Button title="Google Drive" small kind="ghost" icon="add-to-drive" onPress={async () => { const u = await pickFromFiles(640); if (u) setPhoto(u); }} />
                         {photo ? <Button title="Remove" small kind="ghost" onPress={() => setPhoto(null)} /> : null}
                       </View>
                     </>

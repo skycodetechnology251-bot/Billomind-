@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Chip, Field, Glass, Loading, Screen, Section, T , WEB_SWITCH } from '@/components/ui';
 import { api, ApiError, photoPart } from '@/lib/api';
-import { shrinkPhoto } from '@/lib/photo';
+import { pickFromFiles, shrinkPhoto } from '@/lib/photo';
 import { useAuth } from '@/lib/auth';
 import { paiseToInput } from '@/lib/money';
 import { KINDS, kindOf, kindsFor, type Kind } from '@/lib/productKinds';
@@ -245,6 +245,7 @@ export default function EditProduct() {
             <View style={{ flex: 1, gap: 8 }}>
               <Button title="Take photo" icon="camera-outline" small kind="ghost" onPress={() => pick(true)} />
               <Button title="From gallery" icon="images-outline" small kind="ghost" onPress={() => pick(false)} />
+              <Button title="From Google Drive" icon="add-to-drive" small kind="ghost" onPress={async () => { const u = await pickFromFiles(); if (u) setPhoto(u); }} />
             </View>
           </View>
           {boot?.features.online_store ? <T size={12} muted style={{ marginTop: 8 }}>The main photo is also the one customers see first on CrazyShoppe.</T> : null}

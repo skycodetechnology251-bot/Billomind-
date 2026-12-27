@@ -1,9 +1,9 @@
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Badge, Button, Chip, ErrorNote, Glass, Loading, Screen, Section, T } from '@/components/ui';
+import { Badge, Button, ErrorNote, Glass, Loading, Screen, Section, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { rupees, shortDate } from '@/lib/money';
@@ -32,7 +32,7 @@ const lim = (n: number | null, label: string) => `${n === null ? 'Unlimited' : n
 export default function BillingScreen() {
   const { colors, reload: reloadBoot } = useAuth();
   const { data, error, loading, reload, setData } = useApi<Billing>('/mobile/billing');
-  const [cycle, setCycle] = useState<'yearly' | 'monthly'>('yearly');
+  const [cycle, setCycle] = useState<'yearly' | 'monthly'>('monthly');
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -85,6 +85,7 @@ export default function BillingScreen() {
   const c = data.current;
   const [label, tone] = STATUS[c.status] ?? [c.status, 'neutral' as const];
   const hasYearly = data.plans.some((p) => p.yearly > 0);
+  const saveMost = Math.max(0, ...data.plans.map((p) => (p.monthly > 0 && p.yearly > 0 ? Math.round(100 - (p.yearly * 100) / (p.monthly * 12)) : 0)));
 
   return (
     <Screen refreshing={loading} onRefresh={reload}>
@@ -122,12 +123,19 @@ export default function BillingScreen() {
       ) : null}
       {note && !waiting ? <Glass><T>{note}</T></Glass> : null}
 
-      <Section title="Choose a plan" right={hasYearly ? (
-        <View style={{ flexDirection: 'row' }}>
-          <Chip label="Yearly" active={cycle === 'yearly'} onPress={() => setCycle('yearly')} />
-          <Chip label="Monthly" active={cycle === 'monthly'} onPress={() => setCycle('monthly')} />
-        </View>
-      ) : null}>
+      <Section title="Choose a plan">
+        {/* How often to pay: one switch for all plans. */}
+        {hasYearly ? (
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', padding: 4, borderRadius: 26, marginBottom: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.glassEdge }}>
+            {(['monthly', 'yearly'] as const).map((k) => (
+              <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: cycle === k }} onPress={() => setCycle(k)}
+                style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 22, backgroundColor: cycle === k ? colors.brand : 'transparent' }}>
+                <T weight="800" color={cycle === k ? '#FFFFFF' : colors.text}>{k === 'monthly' ? 'Pay monthly' : 'Pay yearly'}</T>
+                {k === 'yearly' && saveMost > 0 ? <T size={11} weight="600" color={cycle === k ? '#FFFFFF' : colors.good}>Save up to {saveMost}%</T> : <T size={11} color={cycle === k ? '#FFFFFF' : colors.muted}>{k === 'monthly' ? 'Cancel any time' : 'One payment a year'}</T>}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {!data.online ? <T muted size={13} style={{ marginBottom: 10 }}>Online payment is not set up yet. Ask your BilloMind administrator, or pay on the website.</T> : null}
         {data.plans.map((p) => {
           const price = cycle === 'yearly' ? p.yearly : p.monthly;
@@ -145,13 +153,15 @@ export default function BillingScreen() {
                 </View>
                 {p.current ? <Badge label="Current" tone="brand" /> : null}
               </View>
+              {/* Always the cost per month; yearly also shows the one payment and what it saves. */}
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 10 }}>
-                <T size={24} weight="800">{rupees(price, { decimals: false })}</T>
-                <T muted>/{cycle === 'yearly' ? 'year' : 'month'}</T>
+                <T size={26} weight="800">{rupees(cycle === 'yearly' ? Math.floor(p.yearly / 12) : p.monthly, { decimals: false })}</T>
+                <T muted>/ month</T>
                 {cycle === 'yearly' && p.monthly > 0 && p.yearly > 0 && p.yearly < p.monthly * 12
-                  ? <View style={{ marginLeft: 'auto' }}><Badge label={`Save ${rupees(p.monthly * 12 - p.yearly, { decimals: false })}`} tone="warn" /></View> : null}
+                  ? <View style={{ marginLeft: 'auto' }}><Badge label={`Save ${rupees(p.monthly * 12 - p.yearly, { decimals: false })}`} tone="good" /></View> : null}
               </View>
-              <Button title={autoRenews ? 'Renews by itself' : canPay ? (p.current ? 'Renew with Razorpay' : 'Pay with Razorpay') : 'Not available online'} icon={autoRenews ? 'checkmark-circle-outline' : 'card-outline'}
+              <T size={12} muted>{cycle === 'yearly' ? `${rupees(p.yearly, { decimals: false })} paid once a year` : `Paid every month${p.yearly > 0 ? ` · or ${rupees(p.yearly, { decimals: false })} a year` : ''}`}</T>
+              <Button title={autoRenews ? 'Renews by itself' : canPay ? `${p.current ? 'Renew' : 'Pay'} ${rupees(price, { decimals: false })} ${cycle === 'yearly' ? 'for a year' : 'for a month'}` : `${cycle === 'yearly' ? 'Yearly' : 'Monthly'} payment not available online`} icon={autoRenews ? 'checkmark-circle-outline' : 'card-outline'}
                 disabled={!canPay || !!busy} busy={busy === p.code} onPress={() => pay(p)} style={{ marginTop: 12 }} />
             </Glass>
           );

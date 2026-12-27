@@ -2,6 +2,7 @@ account_balance
 account_balance_wallet
 add
 add_circle
+add_to_drive
 alarm
 apps
 arrow_back
@@ -14,6 +15,7 @@ bluetooth
 calculate
 call
 cancel
+category
 chat
 check
 check_circle
@@ -48,6 +50,8 @@ mail
 menu
 north_east
 notifications
+open_in_new
+palette
 payments
 person_add
 photo_camera
@@ -58,8 +62,10 @@ radio_button_checked
 receipt_long
 refresh
 remove
+request_quote
 search
 sell
+settings
 share
 shopping_bag
 shopping_cart
@@ -67,9 +73,11 @@ shopping_cart_checkout
 south_west
 star
 storefront
+straighten
 supervised_user_circle
 sync
 trending_down
 trending_up
 verified_user
+warehouse
 workspace_premium
