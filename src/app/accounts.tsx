@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
+import { Pie, slices } from '@/components/personal/Pie';
 import { Chip, ErrorNote, Glass, Loading, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { rupees } from '@/lib/money';
@@ -49,6 +50,16 @@ export default function Accounts() {
               <View style={{ borderTopWidth: 1, borderTopColor: colors.line, marginTop: 4 }} />
               <Line label={data.pl.net_profit < 0 ? 'Net loss' : 'Net profit'} value={data.pl.net_profit} bold />
             </Glass>
+            {(() => {
+              const split = { 'Cost of goods': data.pl.cogs, ...data.pl.expenses, ...(data.pl.net_profit > 0 ? { Profit: data.pl.net_profit } : {}) };
+              const sum = Object.values(split).reduce((t, v) => t + Math.max(0, v), 0);
+              return sum > 0 ? (
+                <Glass>
+                  <T weight="700" style={{ marginBottom: 8 }}>{data.pl.net_profit > 0 ? 'Where each rupee of income went' : 'What it cost'}</T>
+                  <Pie data={slices(split, colors.dark)} total={sum} centreLabel={data.pl.net_profit > 0 ? 'Income' : 'Costs'} />
+                </Glass>
+              ) : null;
+            })()}
           </Section>
           <Section title="Balance sheet">
             <Glass>

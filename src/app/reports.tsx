@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
+import { Pie, slices } from '@/components/personal/Pie';
 import { Chip, ErrorNote, Glass, Loading, Row, Screen, Section, Stat, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { rupees, shortDate } from '@/lib/money';
@@ -49,6 +50,16 @@ export default function Reports() {
             </Glass>
           ) : null}
 
+          {r.categories.length > 0 ? (
+            <Section title="Sales by category">
+              <Glass><Pie data={slices(Object.fromEntries(r.categories.map((c) => [c.category, c.revenue])), colors.dark)} total={r.categories.reduce((t, c) => t + c.revenue, 0)} centreLabel="Sales" /></Glass>
+            </Section>
+          ) : null}
+          {r.payments.length > 0 ? (
+            <Section title="How customers paid">
+              <Glass><Pie data={slices(Object.fromEntries(r.payments.map((p) => [p.method, p.amount])), colors.dark)} total={r.payments.reduce((t, p) => t + p.amount, 0)} centreLabel="Paid" /></Glass>
+            </Section>
+          ) : null}
           <Section title="Payments">
             <Glass padded={false} style={{ paddingHorizontal: 14 }}>
               {r.payments.length === 0 ? <T muted style={{ paddingVertical: 12 }}>No payments.</T> : r.payments.map((p, i) => (

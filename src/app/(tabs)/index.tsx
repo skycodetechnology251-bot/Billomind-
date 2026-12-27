@@ -6,6 +6,7 @@ import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-nativ
 import { Badge, Button, ErrorNote, Glass, Screen, Section, T, TopBar } from '@/components/ui';
 import { api } from '@/lib/api';
 import { CrazyShoppeLink } from '@/components/CrazyShoppeLink';
+import { Pie, slices } from '@/components/personal/Pie';
 import { PersonalHome } from '@/components/personal/PersonalHome';
 import { useAuth } from '@/lib/auth';
 import { font } from '@/lib/fonts';
@@ -19,9 +20,7 @@ import { Icon, type IconName } from '@/components/Icon';
 
 type Action = { key: string; label: string; icon: IconName; tint: string; to: Href; need?: Permission; show?: boolean };
 
-// Fixed colours per payment method, so a method keeps its colour whatever else was used today.
 const label = (labels: Record<string, string> | undefined, m: string) => labels?.[m] ?? m.charAt(0).toUpperCase() + m.slice(1);
-const METHOD_COLOURS: Record<string, string> = { cash: '#16a34a', upi: '#7c3aed', card: '#2563eb', credit: '#d97706', bank: '#0891b2', wallet: '#db2777' };
 
 /** Home: today at a glance, quick actions, what needs attention, and the latest bills. */
 /** Personal accounts get their money home; shops get the shop home. */
@@ -366,27 +365,14 @@ function Attention({ data }: { data: Dashboard }) {
   );
 }
 
-/** How today was paid: one bar split by method, with the amounts listed under it. */
+/** How today was paid, as a pie with the amounts in its legend. */
 function PaymentsToday({ rows }: { rows: { method: string; amount: number }[] }) {
   const { boot, colors } = useAuth();
-  const total = rows.reduce((a, r) => a + r.amount, 0) || 1;
-  const colour = (m: string, i: number) => METHOD_COLOURS[m] ?? ['#64748b', '#94a3b8'][i % 2]!;
+  const total = rows.reduce((a, r) => a + r.amount, 0);
   return (
     <Section title="Payments today">
       <Glass>
-        <View style={{ flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', gap: 2, marginBottom: 12 }}
-          accessibilityLabel={rows.map((r) => `${label(boot?.payment_methods, r.method)} ${rupees(r.amount, { decimals: false })}`).join(', ')}>
-          {rows.map((r, i) => <View key={r.method} style={{ flex: r.amount / total, backgroundColor: colour(r.method, i) }} />)}
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
-          {rows.map((r, i) => (
-            <View key={r.method} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: colour(r.method, i) }} />
-              <T size={13} muted>{label(boot?.payment_methods, r.method)}</T>
-              <T size={13} weight="700" color={colors.text}>{rupees(r.amount, { decimals: false })}</T>
-            </View>
-          ))}
-        </View>
+        <Pie data={slices(Object.fromEntries(rows.map((r) => [label(boot?.payment_methods, r.method), r.amount])), colors.dark)} total={total} centreLabel="Today" size={190} />
       </Glass>
     </Section>
   );

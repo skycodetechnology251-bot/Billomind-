@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
+import { Pie, slices } from '@/components/personal/Pie';
 import { Empty, ErrorNote, Glass, IconButton, Loading, Row, Screen, Section, Stat, T } from '@/components/ui';
 import { MoneyEntry } from '@/components/MoneyEntry';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { openReceipt } from '@/lib/receipt';
 import { rupees, shortDate } from '@/lib/money';
 import { useApi } from '@/lib/useApi';
@@ -14,6 +16,7 @@ const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
 
 /** Expenses: rent, salaries, electricity… They go into Profit & Loss; their GST counts as input tax. */
 export default function Expenses() {
+  const { colors } = useAuth();
   const [month, setMonth] = useState(ym(new Date()));
   const { data, error, loading, reload } = useApi<Data>('/mobile/expenses', { month });
   const shift = (n: number) => { const [y, m] = month.split('-').map(Number); setMonth(ym(new Date(y, m - 1 + n, 1))); };
@@ -33,6 +36,11 @@ export default function Expenses() {
       {data ? (
         <>
           <View style={{ flexDirection: 'row', gap: 10 }}><Stat label="Spent" value={rupees(data.total, { decimals: false })} /><Stat label="GST paid" value={rupees(data.gst, { decimals: false })} /></View>
+          {Object.keys(data.by_category).length > 0 ? (
+            <Section title="Where the money went">
+              <Glass><Pie data={slices(data.by_category, colors.dark)} total={data.total} centreLabel="Spent" /></Glass>
+            </Section>
+          ) : null}
           <Section title="This month">
             <Glass padded={false} style={{ paddingHorizontal: 14 }}>
               {data.data.length === 0 ? <Empty icon="receipt-outline" title="No expenses" /> : data.data.map((e) => (
