@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import React from 'react';
 import { Linking, View } from 'react-native';
 
@@ -44,10 +45,10 @@ export default function AboutScreen() {
             ) : null}
           </Glass>
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
-            <Row icon="shield-checkmark-outline" title="Privacy policy" onPress={() => Linking.openURL(`${data.website}/privacy`)} />
-            <Row icon="document-text-outline" title="Terms and conditions" onPress={() => Linking.openURL(`${data.website}/terms`)} />
-            <Row icon="payments" title="Refund policy" onPress={() => Linking.openURL(`${data.website}/refund-policy`)} />
-            <Row icon="mail-outline" title="Contact us" onPress={() => Linking.openURL(`${data.website}/contact`)} />
+            <Row icon="shield-checkmark-outline" title="Privacy policy" onPress={() => router.push({ pathname: '/web', params: { path: '/privacy', title: 'Privacy policy', public: '1' } })} />
+            <Row icon="document-text-outline" title="Terms and conditions" onPress={() => router.push({ pathname: '/web', params: { path: '/terms', title: 'Terms and conditions', public: '1' } })} />
+            <Row icon="payments" title="Refund policy" onPress={() => router.push({ pathname: '/web', params: { path: '/refund-policy', title: 'Refund policy', public: '1' } })} />
+            <Row icon="mail-outline" title="Contact us" onPress={() => router.push({ pathname: '/web', params: { path: '/contact', title: 'Contact us', public: '1' } })} />
           </Glass>
         </>
       )}

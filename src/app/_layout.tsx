@@ -110,7 +110,6 @@ function Navigator() {
           <Stack.Screen name="godowns" options={{ title: 'Godowns' }} />
           <Stack.Screen name="payroll" options={{ title: 'Attendance and payroll' }} />
           <Stack.Screen name="card" options={{ title: 'Business card' }} />
-          <Stack.Screen name="web" options={{ title: 'BilloMind' }} />
           <Stack.Screen name="family" options={{ title: 'Family' }} />
           <Stack.Screen name="grocery/index" options={{ title: 'Grocery lists' }} />
           <Stack.Screen name="grocery/[id]" options={{ title: 'Grocery list' }} />
@@ -121,6 +120,7 @@ function Navigator() {
         </Stack.Protected>
         {/* Open to everyone, signed in or not. Kept last: it must never be the screen the app opens on. */}
         <Stack.Screen name="about" options={{ title: 'About us' }} />
+        <Stack.Screen name="web" options={{ title: 'BilloMind' }} />
       </Stack>
     </>
   );

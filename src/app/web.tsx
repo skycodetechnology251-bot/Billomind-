@@ -21,7 +21,7 @@ const PRINT_BRIDGE = `
  * accounts…), shown inside the app, already signed in, without the website's own top bar and menu.
  */
 export default function WebPage() {
-  const { path, title } = useLocalSearchParams<{ path: string; title?: string }>();
+  const { path, title, public: isPublic } = useLocalSearchParams<{ path: string; title?: string; public?: string }>();
   const { colors } = useAuth();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,11 +31,14 @@ export default function WebPage() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
+    // A public page (privacy policy, contact…) needs no sign-in, so it opens even when signed out.
+    if (isPublic) return () => { live = false; };
     api.post<{ url: string }>('/mobile/web-link', { path: path || '/dashboard' })
       .then((r) => { if (live) setUrl(r.url); })
       .catch((e: unknown) => { if (live) { setError(e instanceof Error ? e.message : String(e)); setLoading(false); } });
     return () => { live = false; };
-  }, [path, attempt]);
+  }, [path, attempt, isPublic]);
+  const shown = isPublic ? SERVER + (path || '/') : url;
   const open = () => { setError(null); setUrl(null); setLoading(true); setAttempt((n) => n + 1); };
 
   // Pages of this BilloMind site stay in the app; phone, WhatsApp, maps, UPI and other sites open in their own apps.
@@ -61,7 +64,7 @@ export default function WebPage() {
     return (
       <Screen scroll={false} padded={false}>
         <Stack.Screen options={{ title: title || 'BilloMind' }} />
-        {error ? <ErrorNote message={error} onRetry={open} /> : url ? React.createElement('iframe', { src: url, style: { border: 0, width: '100%', height: '100%' }, title: title || 'BilloMind' }) : <ActivityIndicator style={{ marginTop: 40 }} color={colors.brandText} />}
+        {error ? <ErrorNote message={error} onRetry={open} /> : shown ? React.createElement('iframe', { src: shown, style: { border: 0, width: '100%', height: '100%' }, title: title || 'BilloMind' }) : <ActivityIndicator style={{ marginTop: 40 }} color={colors.brandText} />}
       </Screen>
     );
   }
@@ -71,8 +74,8 @@ export default function WebPage() {
       <Stack.Screen options={{ title: title || 'BilloMind' }} />
       {error ? (
         <Screen><ErrorNote message={error} onRetry={open} /></Screen>
-      ) : url ? (
-        <WebView source={{ uri: url }} applicationNameForUserAgent="BilloMindApp/1" style={{ flex: 1, backgroundColor: 'transparent' }}
+      ) : shown ? (
+        <WebView source={{ uri: shown }} applicationNameForUserAgent="BilloMindApp/1" style={{ flex: 1, backgroundColor: 'transparent' }}
           sharedCookiesEnabled thirdPartyCookiesEnabled={false} pullToRefreshEnabled setSupportMultipleWindows={false}
           onShouldStartLoadWithRequest={allow} injectedJavaScriptBeforeContentLoaded={PRINT_BRIDGE} onMessage={onMessage}
           onLoadStart={() => setLoading(true)} onLoadEnd={() => setLoading(false)}

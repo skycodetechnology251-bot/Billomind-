@@ -124,6 +124,9 @@ export default function More() {
           <T muted size={13}>{boot?.user.email}</T>
           <T muted size={12} style={{ marginTop: 6 }}>BilloMind {boot?.server_version} · app {Constants.expoConfig?.version}</T>
           <Button title="Sign out" kind="ghost" icon="log-out-outline" onPress={signOut} style={{ marginTop: 12 }} />
+          <Button title="Delete my account" kind="ghost" icon="trash-outline" style={{ marginTop: 8 }}
+            onPress={() => router.push({ pathname: '/web', params: { path: '/contact?topic=delete', title: 'Delete my account', public: '1' } })} />
+          <T size={11} muted style={{ marginTop: 6 }}>We confirm it is you by email, then delete the account and its data within 30 days.</T>
         </Glass>
       </Section>
       <View style={{ height: 70 }} />
