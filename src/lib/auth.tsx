@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as WebBrowser from 'expo-web-browser';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -6,6 +7,8 @@ import { api, ApiError, configureApi, SERVER } from './api';
 import { storage } from './storage';
 import { DEFAULT_THEME, palette, useDark, type Palette } from './theme';
 import type { Bootstrap, Permission } from './types';
+
+export type GoogleSignup = { email: string; name: string; ticket: string };
 
 type AuthState = {
   ready: boolean;
@@ -15,6 +18,7 @@ type AuthState = {
   error: string | null;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (form: Record<string, unknown>) => Promise<void>;
+  signInWithGoogle: () => Promise<GoogleSignup | 'signed-in' | null>;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
   can: (p: Permission) => boolean;
@@ -96,6 +100,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await finish(res.token);
   }, [server, finish]);
 
+  /**
+   * Continue with Google: the website's Google page opens in the phone's browser and comes back to billomind://google.
+   * A known email signs in; a new one returns its name, email and a ticket for the sign-up form. null = cancelled.
+   */
+  const signInWithGoogle = useCallback(async (): Promise<GoogleSignup | 'signed-in' | null> => {
+    configureApi({ server, token: null });
+    const r = await WebBrowser.openAuthSessionAsync(`${server}/auth/google?app=1`, 'billomind://google');
+    if (r.type !== 'success') return null;
+    const q = new URL(r.url.replace('billomind://google', 'https://x.invalid/')).searchParams;
+    if (q.get('error')) throw new ApiError(q.get('error') ?? 'Google sign-in did not finish.', 0);
+    const code = q.get('code');
+    if (!code) return null;
+    const res = await api.post<{ token?: string; signup?: GoogleSignup }>('/auth/google', { code, device_name: deviceName() });
+    if (res.token) { await finish(res.token); return 'signed-in'; }
+    return res.signup ?? null;
+  }, [server, finish]);
+
   /** A new business on the free trial, made from the app; the owner is signed in straight away. */
   const signUp = useCallback(async (form: Record<string, unknown>) => {
     configureApi({ server, token: null });
@@ -119,11 +140,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [load]);
 
   const value = useMemo<AuthState>(() => ({
-    ready, server, token, boot, error, signIn, signUp, signOut,
+    ready, server, token, boot, error, signIn, signUp, signInWithGoogle, signOut,
     reload,
     can: (p) => !!boot?.user.permissions.includes(p),
     colors: palette(boot?.business.theme ?? DEFAULT_THEME, dark),
-  }), [ready, server, token, boot, error, signIn, signUp, signOut, reload, dark]);
+  }), [ready, server, token, boot, error, signIn, signUp, signInWithGoogle, signOut, reload, dark]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

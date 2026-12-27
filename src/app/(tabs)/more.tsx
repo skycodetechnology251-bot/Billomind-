@@ -39,6 +39,7 @@ export default function More() {
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
             {can('billing.manage') ? <Row icon="card-outline" title="Plan and billing" subtitle="Your BilloMind plan · pay or renew with Razorpay" onPress={() => router.push('/billing')} /> : null}
             {boot?.user.is_owner ? <Row icon="people-circle-outline" title="Staff and roles" subtitle="Add staff, choose what each role can do" onPress={() => router.push('/team')} /> : null}
+            {boot?.user.is_owner ? <Row icon="backup" title="Backup" subtitle="Save to your Google Drive or this phone · restore" onPress={() => router.push('/backup')} /> : null}
           </Glass>
         </Section>
       ) : null}
@@ -53,6 +54,11 @@ export default function More() {
             </View>
           </View>
           <Toggle label="Sound when adding items" hint="A soft pop as an item goes on the bill (follows the silent switch)" value={sound} onChange={setAddSound} />
+        </Glass>
+      </Section>
+      <Section title="BilloMind">
+        <Glass padded={false} style={{ paddingHorizontal: 14 }}>
+          <Row icon="info-outline" title="About us" subtitle="Who we are and how to reach us" onPress={() => router.push('/about')} />
         </Glass>
       </Section>
       <Section title="Account">

@@ -20,7 +20,7 @@ export const ICONS = {
   receipt: 'receipt_long', refresh: 'refresh', 'refresh-circle': 'sync', remove: 'remove', 'remove-circle': 'do_not_disturb_on',
   scan: 'qr_code_scanner', search: 'search', share: 'share', 'shield-checkmark': 'verified_user', sparkles: 'auto_awesome',
   'stats-chart': 'bar_chart', trash: 'delete', 'trending-up': 'trending_up', 'trending-down': 'trending_down', star: 'star', radio: 'radio_button_checked',
-  hourglass: 'hourglass_top', calendar: 'event', bank: 'account_balance', premium: 'workspace_premium',
+  hourglass: 'hourglass_top', download: 'download', backup: 'backup', info: 'info', calendar: 'event', bank: 'account_balance', premium: 'workspace_premium',
   storefront: 'storefront', payments: 'payments', dark: 'dark_mode', light: 'light_mode', menu: 'menu', 'arrow-back': 'arrow_back',
 } as const;
 

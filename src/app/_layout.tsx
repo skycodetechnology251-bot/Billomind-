@@ -68,6 +68,7 @@ function Navigator() {
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: 'transparent' },
       }}>
+        <Stack.Screen name="about" options={{ title: 'About us' }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="signup" options={{ headerShown: false }} />
@@ -89,6 +90,7 @@ function Navigator() {
           <Stack.Screen name="renewals" options={{ title: 'Renewals' }} />
           <Stack.Screen name="dues" options={{ title: 'Customer dues' }} />
           <Stack.Screen name="reminders" options={{ title: 'Reminders' }} />
+          <Stack.Screen name="backup" options={{ title: 'Backup' }} />
           <Stack.Screen name="printer" options={{ title: 'Printer' }} />
           <Stack.Screen name="team/index" options={{ title: 'Staff and roles' }} />
           <Stack.Screen name="team/staff" options={{ title: 'Staff' }} />

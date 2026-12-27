@@ -6,6 +6,7 @@ apps
 arrow_back
 article
 auto_awesome
+backup
 bar_chart
 barcode_scanner
 bluetooth
@@ -23,6 +24,7 @@ delete
 description
 do_not_disturb_on
 done_all
+download
 error
 event
 expand_less
@@ -34,6 +36,7 @@ group
 home
 hourglass_top
 image
+info
 inventory_2
 light_mode
 login

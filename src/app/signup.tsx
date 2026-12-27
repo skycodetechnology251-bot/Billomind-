@@ -1,8 +1,9 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GoogleButton, GoogleG } from '@/components/GoogleButton';
 import { LogoMark } from '@/components/Logo';
 import { Backdrop, Button, Chip, ErrorNote, Field, Glass, Loading, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
@@ -13,11 +14,15 @@ type Options = { types: { key: string; label: string; hint: string | null }[]; s
 
 /** Create a BilloMind account from the app: the business, its type, and the owner's sign-in. Starts the free trial. */
 export default function SignUp() {
-  const { signUp, colors } = useAuth();
+  const { signUp, signInWithGoogle, colors } = useAuth();
+  // Coming from "Continue with Google": the email is Google's and no password is needed.
+  const p = useLocalSearchParams<{ gEmail?: string; gName?: string; gTicket?: string }>();
+  const [g, setG] = useState(p.gTicket ? { email: String(p.gEmail ?? ''), name: String(p.gName ?? ''), ticket: String(p.gTicket) } : null);
+  const [gBusy, setGBusy] = useState(false);
   const insets = useSafeAreaInsets();
   const [opts, setOpts] = useState<Options | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [f, setF] = useState({ business_name: '', types: [] as string[], state_code: '', gstin: '', phone: '', name: '', email: '', password: '', password2: '' });
+  const [f, setF] = useState({ business_name: '', types: [] as string[], state_code: '', gstin: '', phone: '', name: g?.name ?? '', email: '', password: '', password2: '' });
   const [stateQ, setStateQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
@@ -37,14 +42,22 @@ export default function SignUp() {
 
   const states = useMemo(() => Object.entries(opts?.states ?? {}).filter(([, n]) => !stateQ || n.toLowerCase().includes(stateQ.toLowerCase())), [opts, stateQ]);
   const toggle = (k: string) => set({ types: f.types.includes(k) ? f.types.filter((t) => t !== k) : [...f.types, k] });
-  const ready = f.business_name.trim() && f.types.length && f.state_code && f.name.trim() && f.email.includes('@') && f.password.length >= 8 && f.password === f.password2;
+  const ready = f.business_name.trim() && f.types.length && f.state_code && f.name.trim() && (g || (f.email.includes('@') && f.password.length >= 8 && f.password === f.password2));
+
+  const google = async () => {
+    setGBusy(true); setErr(null);
+    try {
+      const r = await signInWithGoogle();
+      if (r && r !== 'signed-in') { setG(r); set({ name: f.name || r.name }); }
+    } catch (e) { setErr(e instanceof ApiError ? e : new ApiError(String(e), 0)); } finally { setGBusy(false); }
+  };
 
   const submit = async () => {
     setBusy(true); setErr(null);
     try {
       await signUp({ business_name: f.business_name.trim(), business_types: f.types, state_code: f.state_code, gstin: f.gstin.trim() || null, phone: f.phone.trim() || null,
-        name: f.name.trim(), email: f.email.trim(), password: f.password, password_confirmation: f.password2 });
-      await storage.set('billomind.lastEmail', f.email.trim());
+        name: f.name.trim(), ...(g ? { google_ticket: g.ticket } : { email: f.email.trim(), password: f.password, password_confirmation: f.password2 }) });
+      await storage.set('billomind.lastEmail', g ? g.email : f.email.trim());
     } catch (e) {
       setErr(e instanceof ApiError ? e : new ApiError(String(e), 0));
     } finally { setBusy(false); }
@@ -105,10 +118,24 @@ export default function SignUp() {
                 <Glass strong>
                   <T weight="800" size={16} style={{ marginBottom: 8 }}>Your sign-in</T>
                   <Field label="Your name" value={f.name} onChangeText={(v) => set({ name: v })} maxLength={100} autoComplete="name" error={fieldErr('name')} />
-                  <Field label="Email" value={f.email} onChangeText={(v) => set({ email: v })} autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="you@shop.com" error={fieldErr('email')} />
-                  <Field label="Password" value={f.password} onChangeText={(v) => set({ password: v })} secureTextEntry autoComplete="new-password" hint="At least 8 characters, with letters and numbers" error={fieldErr('password')} />
-                  <Field label="Password again" value={f.password2} onChangeText={(v) => set({ password2: v })} secureTextEntry autoComplete="new-password"
-                    error={f.password2 && f.password2 !== f.password ? 'The two passwords are not the same' : undefined} />
+                  {g ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, backgroundColor: colors.brandSoft, marginBottom: 12 }}>
+                      <GoogleG />
+                      <View style={{ flex: 1 }}>
+                        <T weight="700">{g.email}</T>
+                        <T size={12} muted>Confirmed by Google. You sign in with Google — no password needed.</T>
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      <GoogleButton title="Sign up with Google" onPress={google} busy={gBusy} />
+                      <T muted size={12} style={{ textAlign: 'center', marginVertical: 10 }}>or use your email</T>
+                      <Field label="Email" value={f.email} onChangeText={(v) => set({ email: v })} autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="you@shop.com" error={fieldErr('email')} />
+                      <Field label="Password" value={f.password} onChangeText={(v) => set({ password: v })} secureTextEntry autoComplete="new-password" hint="At least 8 characters, with letters and numbers" error={fieldErr('password')} />
+                      <Field label="Password again" value={f.password2} onChangeText={(v) => set({ password2: v })} secureTextEntry autoComplete="new-password"
+                        error={f.password2 && f.password2 !== f.password ? 'The two passwords are not the same' : undefined} />
+                    </>
+                  )}
                   {otherErr ? <T color={colors.danger} style={{ marginBottom: 10 }}>{err?.message}</T> : null}
                   <Button title="Create account and start" icon="checkmark-circle-outline" onPress={submit} busy={busy} disabled={!ready} />
                   <T muted size={12} style={{ marginTop: 8 }}>You are the owner. Add your staff later from More → Staff and roles.</T>

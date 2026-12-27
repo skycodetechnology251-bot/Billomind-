@@ -90,6 +90,11 @@ export const api = {
   del: <T>(path: string) => request<T>('DELETE', path),
 };
 
+/** The full address and sign-in header for a download the phone does itself (a backup file). */
+export function downloadTarget(path: string): { url: string; headers: Record<string, string> } {
+  return { url: url(path), headers: session.token ? { Authorization: 'Bearer ' + session.token, Accept: 'application/octet-stream' } : {} };
+}
+
 /** For a FormData photo field in React Native. */
 export function photoPart(uri: string, name = 'photo.jpg'): any {
   const ext = (uri.split('.').pop() || 'jpg').toLowerCase().split('?')[0];

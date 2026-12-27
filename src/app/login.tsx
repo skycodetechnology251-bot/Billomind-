@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GoogleButton } from '@/components/GoogleButton';
 import { LogoMark, Wordmark } from '@/components/Logo';
 import { Backdrop, Button, Field, Glass, T } from '@/components/ui';
 import { ApiError } from '@/lib/api';
@@ -10,7 +11,8 @@ import { useAuth } from '@/lib/auth';
 import { storage } from '@/lib/storage';
 
 export default function Login() {
-  const { signIn, colors } = useAuth();
+  const { signIn, signInWithGoogle, colors } = useAuth();
+  const [gBusy, setGBusy] = useState(false);
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,6 +34,16 @@ export default function Login() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const google = async () => {
+    setGBusy(true); setErr(null);
+    try {
+      const r = await signInWithGoogle();
+      if (r && r !== 'signed-in') router.push({ pathname: '/signup', params: { gEmail: r.email, gName: r.name, gTicket: r.ticket } });
+    } catch (e) {
+      setErr(e instanceof ApiError ? e : new ApiError(String(e), 0));
+    } finally { setGBusy(false); }
   };
 
   // Welcome: the BilloMind logo on a coral band, the sign-in card over its lower edge.
@@ -57,6 +69,8 @@ export default function Login() {
                 onSubmitEditing={submit} returnKeyType="go" error={err?.field('password')} />
               {err && !err.field('email') && !err.field('password') ? <T color={colors.danger} style={{ marginBottom: 10 }}>{err.message}</T> : null}
               <Button title="Sign in" icon="log-in-outline" onPress={submit} busy={busy} disabled={!email || !password} />
+              <T muted size={12} style={{ textAlign: 'center', marginVertical: 10 }}>or</T>
+              <GoogleButton title="Continue with Google" onPress={google} busy={gBusy} />
             </Glass>
             <T muted size={12} style={{ textAlign: 'center', marginTop: 8 }}>Use your BilloMind email and password. Staff see only what their role allows.</T>
             <Glass style={{ marginTop: 14, alignItems: 'center' }}>
@@ -64,6 +78,9 @@ export default function Login() {
               <T muted size={13} style={{ marginBottom: 10, textAlign: 'center' }}>Create your business account here in the app. The free trial starts straight away.</T>
               <Button title="Create a free account" kind="ghost" icon="person-add-outline" onPress={() => router.push('/signup')} style={{ alignSelf: 'stretch' }} />
             </Glass>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/about')} style={{ alignSelf: 'center', padding: 10, marginTop: 4 }}>
+              <T size={13} color={colors.brandText} weight="600">About us</T>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
