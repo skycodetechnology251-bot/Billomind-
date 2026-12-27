@@ -56,6 +56,7 @@ payments
 person_add
 photo_camera
 photo_library
+place
 print
 qr_code_scanner
 radio_button_checked
