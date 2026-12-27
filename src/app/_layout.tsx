@@ -68,12 +68,12 @@ function Navigator() {
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: 'transparent' },
       }}>
-        <Stack.Screen name="about" options={{ title: 'About us' }} />
-        <Stack.Protected guard={!signedIn}>
+        {/* Login comes first, so a signed-out app always opens on it (the first screen listed is where the app starts). */}
+        <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="signup" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn}>
+        <Stack.Protected guard={signedIn} redirectTo="login">
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', headerShown: false }} />
           <Stack.Screen name="checkout" options={{ presentation: 'modal', title: 'Payment' }} />
@@ -106,6 +106,8 @@ function Navigator() {
           <Stack.Screen name="team/staff" options={{ title: 'Staff' }} />
           <Stack.Screen name="team/role" options={{ title: 'Role' }} />
         </Stack.Protected>
+        {/* Open to everyone, signed in or not. Kept last: it must never be the screen the app opens on. */}
+        <Stack.Screen name="about" options={{ title: 'About us' }} />
       </Stack>
     </>
   );
