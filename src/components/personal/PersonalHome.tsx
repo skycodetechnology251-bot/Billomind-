@@ -1,11 +1,15 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MoneyEntry } from '@/components/MoneyEntry';
-import { Button, ErrorNote, Glass, IconButton, Loading, Screen, Section, Stat, T, TopBar } from '@/components/ui';
+import { Icon, type IconName } from '@/components/Icon';
+import { MoneySheet } from '@/components/personal/MoneySheet';
+import { Pie, slices } from '@/components/personal/Pie';
+import { Button, Chip, ErrorNote, Glass, IconButton, Loading, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { rupees } from '@/lib/money';
+import { rupees, shortDate } from '@/lib/money';
 import { useApi } from '@/lib/useApi';
 
 type Report = {
@@ -13,71 +17,121 @@ type Report = {
   explain: { text: string; source: 'ai' | 'rules' | 'limit' } | null;
   limits: Record<string, number | null>; plus: boolean; entries_this_month: number;
 };
-type Lists = { categories: string[]; income_categories: string[]; methods: Record<string, string> };
+type Statement = { closing: number; lines: { id: number; date: string; kind: 'income' | 'expense'; category: string; amount: number; note: string | null }[] };
 const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-function Bars({ data, color }: { data: Record<string, number>; color: string }) {
+function Action({ icon, label, tint, onPress }: { icon: IconName; label: string; tint: string; onPress: () => void }) {
   const { colors } = useAuth();
-  const max = Math.max(1, ...Object.values(data));
   return (
-    <View>
-      {Object.entries(data).slice(0, 8).map(([k, v]) => (
-        <View key={k} style={{ marginBottom: 8 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T size={13}>{k}</T><T size={13} weight="700">{rupees(v, { decimals: false })}</T></View>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.neutralSoft, marginTop: 3 }}><View style={{ width: `${(v / max) * 100}%`, height: 8, borderRadius: 4, backgroundColor: color }} /></View>
-        </View>
-      ))}
-    </View>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
+        <Icon name={icon} size={24} color={tint} />
+      </View>
+      <T size={12} weight="700">{label}</T>
+    </Pressable>
   );
 }
 
-/** Personal accounts' home: the month's money in and out, a report in plain words (by AI when set up), and quick entry. */
+/** Personal accounts' home: a wallet card (balance, in, out), quick actions, the month in a pie chart, the report in words, latest entries. */
 export function PersonalHome() {
   const { boot, colors } = useAuth();
+  const insets = useSafeAreaInsets();
   const [month, setMonth] = useState(ym(new Date()));
   const [explain, setExplain] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<'spent' | 'income'>('spent');
+  const [sheet, setSheet] = useState<'income' | 'expense' | null>(null);
   const { data, error, reload } = useApi<Report>('/mobile/money/report', { month, explain: explain ? 1 : undefined });
-  const lists = useApi<Lists>('/mobile/expenses', { month });
+  const st = useApi<Statement>('/mobile/money/statement', { month });
   const shift = (n: number) => { const [y, m] = month.split('-').map(Number); setMonth(ym(new Date(y, m - 1 + n, 1))); setExplain(false); };
   const f = data?.figures;
   const limit = data?.limits.entries_per_month;
-  return (
-    <Screen onRefresh={reload} header={<TopBar title={`Hello, ${boot?.user.name.split(' ')[0] ?? ''}`} subtitle="Your money and grocery lists" />}>
-      {error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}
-      {adding && lists.data ? <MoneyEntry income categories={lists.data.categories} incomeCategories={lists.data.income_categories} methods={lists.data.methods} onSaved={() => { reload(); lists.reload(); }} />
-        : <Button title="Add money in or out" icon="add-circle-outline" onPress={() => setAdding(true)} style={{ marginBottom: 8 }} />}
-      {adding ? <Button title="Done" small kind="ghost" onPress={() => setAdding(false)} style={{ alignSelf: 'flex-end', marginBottom: 4 }} /> : null}
-      {limit && data ? <T size={12} muted style={{ marginBottom: 6 }}>{data.entries_this_month} of {limit} free entries this month · <T size={12} color={colors.brandText} weight="700" >Personal Plus has no limit</T></T> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 6 }}>
-        <IconButton icon="arrow-back" label="Previous month" onPress={() => shift(-1)} />
-        <T weight="800" size={16}>{f?.label ?? ''}</T>
-        <IconButton icon="chevron-forward" label="Next month" onPress={() => shift(1)} />
+  const refresh = () => { reload(); st.reload(); };
+  const pie = f ? slices(view === 'spent' ? f.spent_by_category : f.income_by_source, !!colors.dark) : [];
+
+  const header = (
+    <LinearGradient colors={colors.dark ? ['#122247', '#0A1630'] : ['#FF3654', '#FF553A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+      style={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 22, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <T color="#FFFFFF" size={13} style={{ opacity: 0.9 }}>Hello, {boot?.user.name.split(' ')[0] ?? ''}</T>
+          <T color="#FFFFFF" size={15} weight="700">{f?.label ?? ' '}</T>
+        </View>
+        <IconButton icon="arrow-back" label="Previous month" color="#FFFFFF" onPress={() => shift(-1)} />
+        <IconButton icon="chevron-forward" label="Next month" color="#FFFFFF" onPress={() => shift(1)} />
       </View>
+      <T color="#FFFFFF" size={12} style={{ opacity: 0.85, marginTop: 14 }}>Balance</T>
+      <T color="#FFFFFF" size={38} weight="800" style={{ letterSpacing: -1 }}>{st.data ? rupees(st.data.closing, { decimals: false }) : '—'}</T>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+        {[['In', f?.income ?? 0, 'arrow-down'], ['Out', f?.spent ?? 0, 'arrow-up']].map(([l, v, ic]) => (
+          <View key={String(l)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 14, padding: 10 }}>
+            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}><Icon name={ic as IconName} size={18} color="#FFFFFF" /></View>
+            <View><T color="#FFFFFF" size={11} style={{ opacity: 0.9 }}>{l === 'In' ? 'Money in' : 'Money out'}</T><T color="#FFFFFF" size={16} weight="800">{rupees(Number(v), { decimals: false })}</T></View>
+          </View>
+        ))}
+      </View>
+    </LinearGradient>
+  );
+
+  return (
+    <Screen onRefresh={refresh} header={header}>
+      {error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}
+      <Glass>
+        <View style={{ flexDirection: 'row' }}>
+          <Action icon="add-circle-outline" label="Money in" tint={colors.good} onPress={() => setSheet('income')} />
+          <Action icon="remove" label="Money out" tint={colors.cta} onPress={() => setSheet('expense')} />
+          <Action icon="receipt-outline" label="Statement" tint={colors.brandText} onPress={() => router.push('/(tabs)/statement')} />
+          <Action icon="bag-handle-outline" label="Groceries" tint={colors.brandText} onPress={() => router.push('/(tabs)/groceries')} />
+        </View>
+      </Glass>
+      {limit && data ? <T size={12} muted style={{ marginBottom: 6, textAlign: 'center' }}>{data.entries_this_month} of {limit} free entries this month · Personal Plus has no limit</T> : null}
       {!data && !error ? <Loading /> : null}
       {f ? (
         <>
-          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            <Stat label="Received" value={rupees(f.income, { decimals: false })} tone={colors.good} />
-            <Stat label="Spent" value={rupees(f.spent, { decimals: false })} hint={`${rupees(f.per_day, { decimals: false })} a day`} />
-            <Stat label={f.saved < 0 ? 'Over by' : 'Saved'} value={rupees(Math.abs(f.saved), { decimals: false })} tone={f.saved < 0 ? colors.danger : undefined} hint={f.saving_rate !== null ? `${f.saving_rate}%` : undefined} />
-          </View>
-          <Section title="Report">
+          <Section title="This month">
+            <Glass>
+              <View style={{ flexDirection: 'row', marginBottom: 8 }}>
+                <Chip label="Spent" active={view === 'spent'} onPress={() => setView('spent')} />
+                <Chip label="Received" active={view === 'income'} onPress={() => setView('income')} />
+                <View style={{ flex: 1 }} />
+                {f.saving_rate !== null ? <T size={12} muted style={{ alignSelf: 'center' }}>Saved {f.saving_rate}%</T> : null}
+              </View>
+              <Pie data={pie} total={view === 'spent' ? f.spent : f.income} centreLabel={view === 'spent' ? 'Spent' : 'Received'} />
+            </Glass>
+          </Section>
+          <Section title="Your month in words">
             <Glass>
               {data?.explain ? (
                 <>
-                  <T size={15} style={{ lineHeight: 22 }}>{data.explain.text}</T>
-                  <T size={11} muted style={{ marginTop: 6 }}>{data.explain.source === 'ai' ? '✨ Explained by AI from your totals' : data.explain.source === 'rules' ? 'Worked out by BilloMind from your totals' : ''}</T>
+                  <T size={15} style={{ lineHeight: 23 }}>{data.explain.text}</T>
+                  <T size={11} muted style={{ marginTop: 8 }}>{data.explain.source === 'ai' ? '✨ Explained by AI from your totals' : data.explain.source === 'rules' ? 'Worked out by BilloMind from your totals' : ''}</T>
                 </>
-              ) : <Button title="Explain my month" icon="sparkles-outline" onPress={() => setExplain(true)} />}
+              ) : (
+                <>
+                  <T size={14} muted style={{ marginBottom: 10 }}>Get a short explanation of where your money came from and went, and how to save.</T>
+                  <Button title="Explain my month" icon="sparkles-outline" onPress={() => setExplain(true)} />
+                </>
+              )}
             </Glass>
           </Section>
-          {Object.keys(f.spent_by_category).length ? <Section title="Where it went"><Glass><Bars data={f.spent_by_category} color={colors.cta} /></Glass></Section> : null}
-          {Object.keys(f.income_by_source).length ? <Section title="Where it came from"><Glass><Bars data={f.income_by_source} color={colors.good} /></Glass></Section> : null}
-          <Button title="All entries" kind="ghost" onPress={() => router.push('/expenses')} />
+          <Section title="Latest">
+            <Glass padded={false} style={{ paddingHorizontal: 14 }}>
+              {(st.data?.lines ?? []).slice(0, 5).map((l) => (
+                <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 10 }}>
+                  <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: l.kind === 'income' ? 'rgba(56,142,60,0.12)' : colors.brandSoft }}>
+                    <Icon name={l.kind === 'income' ? 'arrow-down' : 'arrow-up'} size={16} color={l.kind === 'income' ? colors.good : colors.cta} />
+                  </View>
+                  <View style={{ flex: 1 }}><T weight="700">{l.category}</T><T size={12} muted>{shortDate(l.date)}{l.note ? ` · ${l.note}` : ''}</T></View>
+                  <T weight="800" color={l.kind === 'income' ? colors.good : colors.text}>{l.kind === 'income' ? '+' : '−'}{rupees(l.amount, { decimals: false })}</T>
+                </View>
+              ))}
+              {st.data && st.data.lines.length === 0 ? <T muted style={{ paddingVertical: 14 }}>Nothing yet. Tap Money in or Money out.</T> : null}
+              <Button title="See full statement" kind="ghost" small onPress={() => router.push('/(tabs)/statement')} style={{ alignSelf: 'center', marginVertical: 10 }} />
+            </Glass>
+          </Section>
         </>
       ) : null}
       <View style={{ height: 70 }} />
+      <MoneySheet kind={sheet} onClose={() => setSheet(null)} onSaved={refresh} />
     </Screen>
   );
 }

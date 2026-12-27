@@ -13,11 +13,13 @@ const today = () => new Date().toISOString().slice(0, 10);
  * Add money spent (or, with `income`, money received) for today, with an optional photo of the bill, which the
  * website keeps in Google Drive. Used by Expenses and by the personal money book.
  */
-export function MoneyEntry({ categories, incomeCategories, methods, income, onSaved }: {
+export function MoneyEntry({ categories, incomeCategories, methods, income, onSaved, kind: fixed, bare }: {
   categories: string[]; incomeCategories?: string[]; methods: Record<string, string>; income?: boolean; onSaved: () => void;
+  /** Personal home: opened as "Money in" or "Money out" (no switch shown); bare = no card around it. */
+  kind?: 'expense' | 'income'; bare?: boolean;
 }) {
   const { colors } = useAuth();
-  const [kind, setKind] = useState<'expense' | 'income'>('expense');
+  const [kind, setKind] = useState<'expense' | 'income'>(fixed ?? 'expense');
   const [f, setF] = useState({ category: '', amount: '', gst: '', method: 'cash', paid_to: '' });
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,8 +52,8 @@ export function MoneyEntry({ categories, incomeCategories, methods, income, onSa
   };
 
   return (
-    <Glass>
-      {income ? (
+    <Wrap bare={bare}>
+      {fixed ? null : income ? (
         <View style={{ flexDirection: 'row', marginBottom: 4 }}>
           <Chip label="Money spent" active={kind === 'expense'} onPress={() => setKind('expense')} />
           <Chip label="Money received" active={kind === 'income'} onPress={() => setKind('income')} />
@@ -83,6 +85,10 @@ export function MoneyEntry({ categories, incomeCategories, methods, income, onSa
       ) : null}
       {msg ? <T color={msg.ok ? colors.good : colors.danger} weight="600" style={{ marginTop: 6 }}>{msg.text}</T> : null}
       <Button title={kind === 'income' ? 'Save money received' : 'Save'} icon="checkmark-circle-outline" busy={busy} disabled={!f.category || toPaise(f.amount) <= 0} onPress={save} style={{ marginTop: 8 }} />
-    </Glass>
+    </Wrap>
   );
+}
+
+function Wrap({ bare, children }: { bare?: boolean; children: React.ReactNode }) {
+  return bare ? <View>{children}</View> : <Glass>{children}</Glass>;
 }

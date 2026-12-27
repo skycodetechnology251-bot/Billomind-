@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 
-import { Button, ErrorNote, Glass, IconButton, Loading, Row, Screen, Section, T } from '@/components/ui';
+import { Button, ErrorNote, Glass, IconButton, Loading, Screen, Section, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
@@ -33,8 +33,13 @@ export default function Family() {
         <>
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
             {data.members.map((m) => (
-              <Row key={m.id} icon="people-outline" title={m.name + (m.owner ? ' (you)' : '')} subtitle={m.email}
-                right={m.owner ? undefined : <IconButton icon="close" label={`Remove ${m.name}`} size={18} onPress={() => remove(m.id)} />} />
+              <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: ['#257de0', '#00b894', '#f47230', '#6a4ce2', '#ee7fac'][m.id % 5] }}>
+                  <T weight="800" color="#FFFFFF">{m.name.slice(0, 1).toUpperCase()}</T>
+                </View>
+                <View style={{ flex: 1 }}><T weight="700">{m.name}{m.owner ? ' (you)' : ''}</T><T size={12} muted>{m.email}</T></View>
+                {m.owner ? null : <IconButton icon="close" label={`Remove ${m.name}`} size={18} onPress={() => remove(m.id)} />}
+              </View>
             ))}
           </Glass>
           {max ? <T size={12} muted style={{ marginBottom: 8 }}>Free plan: up to {max} family members. Personal Plus has no limit.</T> : null}

@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button, Chip, Empty, ErrorNote, Field, Glass, Loading, Row, Screen, Section, T } from '@/components/ui';
+import { Button, Chip, Empty, ErrorNote, Field, Glass, Loading, Screen, Section, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 
-type Groups = { groups: { id: number; title: string; open: number; members: { id: number; name: string }[] }[]; can_manage: boolean };
+type Groups = { groups: { id: number; title: string; open: number; bought: number; unavailable: number; members: { id: number; name: string }[] }[]; can_manage: boolean };
 type Family = { members: { id: number; name: string; owner: boolean }[] };
 
 /** Grocery groups: shared lists with a title. The owner makes them and picks who is in each. */
@@ -30,11 +30,37 @@ export default function GroceryGroups({ header }: { header?: React.ReactNode } =
       {!data && !error ? <Loading /> : null}
       {data ? (
         <>
-          <Glass padded={false} style={{ paddingHorizontal: 14 }}>
-            {data.groups.length === 0 ? <Empty icon="bag-handle-outline" title="No grocery lists yet" text={data.can_manage ? 'Make one below and add your family.' : 'The family owner adds you to a list.'} /> : data.groups.map((g) => (
-              <Row key={g.id} icon="bag-handle-outline" title={g.title} subtitle={`${g.open} to buy · ${g.members.map((m) => m.name.split(' ')[0]).join(', ')}`} onPress={() => router.push({ pathname: '/grocery/[id]', params: { id: String(g.id) } })} />
-            ))}
-          </Glass>
+          {data.groups.length === 0 ? <Glass><Empty icon="bag-handle-outline" title="No grocery lists yet" text={data.can_manage ? 'Make one below and add your family.' : 'The family owner adds you to a list.'} /></Glass> : null}
+          {data.groups.map((g) => {
+            const total = g.open + g.bought + g.unavailable;
+            return (
+              <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`${g.title}, ${g.open} to buy`} onPress={() => router.push({ pathname: '/grocery/[id]', params: { id: String(g.id) } })}>
+                <Glass>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft }}><T size={24}>🛒</T></View>
+                    <View style={{ flex: 1 }}>
+                      <T size={16} weight="800">{g.title}</T>
+                      <T size={12} muted>{g.open} to buy · {g.bought} bought{g.unavailable ? ` · ${g.unavailable} not available` : ''}</T>
+                    </View>
+                    <View style={{ flexDirection: 'row' }}>
+                      {g.members.slice(0, 4).map((m, i) => (
+                        <View key={m.id} style={{ width: 28, height: 28, borderRadius: 14, marginLeft: i ? -8 : 0, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center', backgroundColor: ['#257de0', '#00b894', '#f47230', '#6a4ce2'][i % 4] }}>
+                          <T size={11} weight="800" color="#FFFFFF">{m.name.slice(0, 1).toUpperCase()}</T>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                  {total ? (
+                    <View style={{ flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 12, backgroundColor: colors.neutralSoft }}>
+                      <View style={{ flex: g.bought, backgroundColor: '#388E3C' }} />
+                      <View style={{ flex: g.unavailable, backgroundColor: '#BA1A1A' }} />
+                      <View style={{ flex: g.open }} />
+                    </View>
+                  ) : null}
+                </Glass>
+              </Pressable>
+            );
+          })}
           {data.can_manage ? (
             <Section title="New list">
               <Glass>

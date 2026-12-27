@@ -24,6 +24,7 @@ delete
 description
 do_not_disturb_on
 done_all
+donut_large
 download
 error
 event
@@ -43,6 +44,7 @@ login
 logout
 mail
 menu
+north_east
 notifications
 payments
 person_add
@@ -58,6 +60,7 @@ search
 sell
 share
 shopping_bag
+south_west
 star
 storefront
 supervised_user_circle

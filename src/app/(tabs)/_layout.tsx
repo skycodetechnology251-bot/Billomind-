@@ -36,6 +36,7 @@ export default function TabsLayout() {
         title: 'Orders', href: online && !personal ? undefined : null, tabBarBadge: newOrders || undefined, tabBarBadgeStyle: { backgroundColor: colors.deal, color: colors.onDeal },
         tabBarIcon: ({ color, size, focused }) => <TabIcon name="bag-handle" color={color as string} size={size} focused={focused} />,
       }} />
+      <Tabs.Screen name="statement" options={{ title: 'Statement', href: personal ? undefined : null, tabBarIcon: ({ color, size, focused }) => <TabIcon name="receipt" color={color as string} size={size} focused={focused} /> }} />
       <Tabs.Screen name="groceries" options={{ title: 'Groceries', href: personal ? undefined : null, tabBarIcon: ({ color, size, focused }) => <TabIcon name="bag-handle" color={color as string} size={size} focused={focused} /> }} />
       <Tabs.Screen name="sales" options={{ title: 'Bills', href: can('sales.view') && !personal ? undefined : null, tabBarIcon: ({ color, size, focused }) => <TabIcon name="receipt" color={color as string} size={size} focused={focused} /> }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: ({ color, size, focused }) => <TabIcon name="apps" color={color as string} size={size} focused={focused} /> }} />
