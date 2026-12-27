@@ -36,6 +36,7 @@ export function PersonalHome() {
   const { boot, colors } = useAuth();
   const [month, setMonth] = useState(ym(new Date()));
   const [explain, setExplain] = useState(false);
+  const [adding, setAdding] = useState(false);
   const { data, error, reload } = useApi<Report>('/mobile/money/report', { month, explain: explain ? 1 : undefined });
   const lists = useApi<Lists>('/mobile/expenses', { month });
   const shift = (n: number) => { const [y, m] = month.split('-').map(Number); setMonth(ym(new Date(y, m - 1 + n, 1))); setExplain(false); };
@@ -44,7 +45,9 @@ export function PersonalHome() {
   return (
     <Screen onRefresh={reload} header={<TopBar title={`Hello, ${boot?.user.name.split(' ')[0] ?? ''}`} subtitle="Your money and grocery lists" />}>
       {error && !data ? <ErrorNote message={error} onRetry={reload} /> : null}
-      {lists.data ? <MoneyEntry income categories={lists.data.categories} incomeCategories={lists.data.income_categories} methods={lists.data.methods} onSaved={() => { reload(); lists.reload(); }} /> : null}
+      {adding && lists.data ? <MoneyEntry income categories={lists.data.categories} incomeCategories={lists.data.income_categories} methods={lists.data.methods} onSaved={() => { reload(); lists.reload(); }} />
+        : <Button title="Add money in or out" icon="add-circle-outline" onPress={() => setAdding(true)} style={{ marginBottom: 8 }} />}
+      {adding ? <Button title="Done" small kind="ghost" onPress={() => setAdding(false)} style={{ alignSelf: 'flex-end', marginBottom: 4 }} /> : null}
       {limit && data ? <T size={12} muted style={{ marginBottom: 6 }}>{data.entries_this_month} of {limit} free entries this month · <T size={12} color={colors.brandText} weight="700" >Personal Plus has no limit</T></T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 6 }}>
         <IconButton icon="arrow-back" label="Previous month" onPress={() => shift(-1)} />
