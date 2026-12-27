@@ -1,0 +1,91 @@
+import * as Print from 'expo-print';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, View } from 'react-native';
+import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+
+import { ErrorNote, Screen, T } from '@/components/ui';
+import { api, SERVER } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+
+/** Lets the page's Print buttons print through the phone (a web view cannot print by itself). */
+const PRINT_BRIDGE = `
+  window.print = function () {
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'print', html: '<!DOCTYPE html>' + document.documentElement.outerHTML }));
+  };
+  true;
+`;
+
+/**
+ * A BilloMind page that the app does not have its own screen for yet (business settings, invoice design, bank
+ * accounts…), shown inside the app, already signed in, without the website's own top bar and menu.
+ */
+export default function WebPage() {
+  const { path, title } = useLocalSearchParams<{ path: string; title?: string }>();
+  const { colors } = useAuth();
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const host = new URL(SERVER).host;
+
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    api.post<{ url: string }>('/mobile/web-link', { path: path || '/dashboard' })
+      .then((r) => { if (live) setUrl(r.url); })
+      .catch((e: unknown) => { if (live) { setError(e instanceof Error ? e.message : String(e)); setLoading(false); } });
+    return () => { live = false; };
+  }, [path, attempt]);
+  const open = () => { setError(null); setUrl(null); setLoading(true); setAttempt((n) => n + 1); };
+
+  // Pages of this BilloMind site stay in the app; phone, WhatsApp, maps, UPI and other sites open in their own apps.
+  const allow = (req: WebViewNavigation) => {
+    try {
+      const u = new URL(req.url);
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && u.host === host) return true;
+      if (u.protocol === 'about:' || u.protocol === 'data:' || u.protocol === 'blob:') return true;
+    } catch { /* not a normal address */ }
+    Linking.openURL(req.url).catch(() => undefined);
+    return false;
+  };
+
+  const onMessage = async (e: WebViewMessageEvent) => {
+    try {
+      const m = JSON.parse(e.nativeEvent.data) as { type: string; html?: string };
+      if (m.type === 'print' && m.html) await Print.printAsync({ html: m.html });
+    } catch { /* not ours */ }
+  };
+
+  if (Platform.OS === 'web') {
+    // The test preview in a browser: show the page in a frame.
+    return (
+      <Screen scroll={false} padded={false}>
+        <Stack.Screen options={{ title: title || 'BilloMind' }} />
+        {error ? <ErrorNote message={error} onRetry={open} /> : url ? React.createElement('iframe', { src: url, style: { border: 0, width: '100%', height: '100%' }, title: title || 'BilloMind' }) : <ActivityIndicator style={{ marginTop: 40 }} color={colors.brandText} />}
+      </Screen>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Stack.Screen options={{ title: title || 'BilloMind' }} />
+      {error ? (
+        <Screen><ErrorNote message={error} onRetry={open} /></Screen>
+      ) : url ? (
+        <WebView source={{ uri: url }} applicationNameForUserAgent="BilloMindApp/1" style={{ flex: 1, backgroundColor: 'transparent' }}
+          sharedCookiesEnabled thirdPartyCookiesEnabled={false} pullToRefreshEnabled setSupportMultipleWindows={false}
+          onShouldStartLoadWithRequest={allow} injectedJavaScriptBeforeContentLoaded={PRINT_BRIDGE} onMessage={onMessage}
+          onLoadStart={() => setLoading(true)} onLoadEnd={() => setLoading(false)}
+          onError={(e) => setError(e.nativeEvent.description || 'Could not open the page.')}
+          onHttpError={(e) => { if (e.nativeEvent.statusCode >= 500) setError(`BilloMind could not open this page (error ${e.nativeEvent.statusCode}).`); }} />
+      ) : null}
+      {loading && !error ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', paddingTop: 30 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: colors.glassStrong }}>
+            <ActivityIndicator color={colors.brandText} /><T size={13} weight="600">Opening…</T>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}

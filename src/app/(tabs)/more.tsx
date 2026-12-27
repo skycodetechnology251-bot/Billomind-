@@ -1,20 +1,18 @@
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
-import React, { useState } from 'react';
+import React from 'react';
 import { View } from 'react-native';
 
 import { CrazyShoppeDisconnect } from '@/components/CrazyShoppeLink';
-import { Icon } from '@/components/Icon';
 import { Button, Chip, Glass, Row, Screen, Section, T, Toggle, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { setAddSound, useAddSound } from '@/lib/sound';
-import { openWebsite } from '@/lib/website';
 import { setAppearance, useAppearance, type Appearance } from '@/lib/theme';
 
 const APPEARANCES: [Appearance, string][] = [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as phone']];
 
 export default function More() {
-  const { boot, can, signOut, colors } = useAuth();
+  const { boot, can, signOut } = useAuth();
   const f = boot?.features;
   const types = boot?.business.types ?? [];
   const owner = !!boot?.user.is_owner;
@@ -22,9 +20,8 @@ export default function More() {
   const it = types.length > 0 && types.every((t) => t === 'it_services');
   const invoicing = types.includes('it_services');
   const menu = types.some((t) => t === 'cafe' || t === 'restaurant') && !types.some((t) => ['retail', 'grocery', 'garments', 'pharmacy', 'hardware'].includes(t));
-  const [webErr, setWebErr] = useState<string | null>(null);
-  const go = (path: string) => { setWebErr(null); openWebsite(path, colors).catch((e) => setWebErr(e instanceof Error ? e.message : String(e))); };
-  const web = <Icon name="open-outline" size={15} color={colors.muted} />;
+  // Pages the app has no screen of its own for yet open inside the app (signed in), never in the browser.
+  const go = (path: string, title: string) => router.push({ pathname: '/web', params: { path, title } });
   const personal = !!f?.personal;
   const appearance = useAppearance();
   const sound = useAddSound();
@@ -46,15 +43,15 @@ export default function More() {
       {/* The same sections as the website's menu for this kind of business; pages only on the website open there, signed in. */}
       <Section title={it ? 'Invoicing' : 'Selling'}>
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
-          {invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations" subtitle="Send quotes, follow up, turn into invoices" right={web} onPress={() => go('/documents?kind=quotation')} /> : null}
-          {invoicing && can('sales.view') ? <Row icon="receipt-outline" title="Proforma invoices" subtitle="Advance bills before the work starts" right={web} onPress={() => go('/documents?kind=proforma')} /> : null}
-          {invoicing && can('sales.view') ? <Row icon="document-text-outline" title="Invoices" subtitle="GST invoices for clients" right={web} onPress={() => go('/documents?kind=invoice')} /> : null}
-          {!invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations and invoices" subtitle="Quotes and GST invoices for bigger orders" right={web} onPress={() => go('/documents?kind=invoice')} /> : null}
+          {invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations" subtitle="Send quotes, follow up, turn into invoices" onPress={() => go('/documents?kind=quotation', 'Quotations')} /> : null}
+          {invoicing && can('sales.view') ? <Row icon="receipt-outline" title="Proforma invoices" subtitle="Advance bills before the work starts" onPress={() => go('/documents?kind=proforma', 'Proforma invoices')} /> : null}
+          {invoicing && can('sales.view') ? <Row icon="document-text-outline" title="Invoices" subtitle="GST invoices for clients" onPress={() => go('/documents?kind=invoice', 'Invoices')} /> : null}
+          {!invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations and invoices" subtitle="Quotes and GST invoices for bigger orders" onPress={() => go('/documents?kind=invoice', 'Quotations and invoices')} /> : null}
           {f?.online_store && can('sales.view') ? <Row icon="bag-handle-outline" title="Online orders" subtitle="Pack, ship and track website orders" onPress={() => router.push('/online')} /> : null}
           {can('sales.view') ? <Row icon="people-outline" title={invoicing ? 'Clients and customers' : 'Customers'} subtitle={invoicing ? 'Service clients and shoppers, with dues' : 'Who buys from you, points and notes'} onPress={() => router.push('/customers')} /> : null}
           {can('sales.view') ? <Row icon="hourglass" title="Customer dues" subtitle="Pay-later bills · take payment, remind on WhatsApp" onPress={() => router.push('/dues')} /> : null}
           {invoicing && can('sales.view') ? <Row icon="refresh-circle-outline" title="Domains and hosting" subtitle="Renewals due soon" onPress={() => router.push('/renewals')} /> : null}
-          {invoicing && owner ? <Row icon="wallet" title="Receivables" subtitle="Invoices still to collect" right={web} onPress={() => go('/receivables')} /> : null}
+          {invoicing && owner ? <Row icon="wallet" title="Receivables" subtitle="Invoices still to collect" onPress={() => go('/receivables', 'Receivables')} /> : null}
           {can('sales.refund') ? <Row icon="trash-outline" title="Recycle bin" subtitle="Bring back cancelled bills and deleted drafts" onPress={() => router.push('/bin')} /> : null}
         </Glass>
       </Section>
@@ -69,10 +66,10 @@ export default function More() {
         <Section title={it ? 'Services and plans' : menu ? 'Menu' : 'Products and stock'}>
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
             <Row icon="pricetags-outline" title={it ? 'Services and plans' : menu ? 'Menu items' : 'Products'} subtitle={menu ? 'Dishes and drinks, prices, photos' : 'Prices, photos, barcodes'} onPress={() => router.push('/(tabs)/products')} />
-            {!it ? <Row icon="layers-outline" title="Stock" subtitle="What is in each branch, low stock" right={web} onPress={() => go('/stock')} /> : null}
+            {!it ? <Row icon="layers-outline" title="Stock" subtitle="What is in each branch, low stock" onPress={() => go('/stock', 'Stock')} /> : null}
             {!it && can('stock.adjust') ? <Row icon="cube-outline" title="Godowns" subtitle="Stock in store rooms; move it to the shop" onPress={() => router.push('/godowns')} /> : null}
-            {f?.garments ? <Row icon="resize-outline" title="Size charts" subtitle="Sizes for each kind of garment" right={web} onPress={() => go('/size-charts')} /> : null}
-            {can('products.manage') ? <Row icon="grid-outline" title="Categories" subtitle={menu ? 'Menu sections' : 'Groups for products'} right={web} onPress={() => go('/categories')} /> : null}
+            {f?.garments ? <Row icon="resize-outline" title="Size charts" subtitle="Sizes for each kind of garment" onPress={() => go('/size-charts', 'Size charts')} /> : null}
+            {can('products.manage') ? <Row icon="grid-outline" title="Categories" subtitle={menu ? 'Menu sections' : 'Groups for products'} onPress={() => go('/categories', 'Categories')} /> : null}
             {f?.online_store && can('products.manage') ? <Row icon="sparkles-outline" title="Price ideas" subtitle="Other sellers' prices for the same product" onPress={() => router.push('/price-ideas')} /> : null}
           </Glass>
         </Section>
@@ -80,18 +77,18 @@ export default function More() {
       <Section title="Reminders and alerts">
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
           {owner ? <Row icon="alarm-outline" title="Reminders" subtitle="Your reminders, GST dates, plan, quotation follow-ups" onPress={() => router.push('/reminders')} /> : null}
-          <Row icon="notifications-outline" title="Alerts" subtitle="Low stock, new orders, payments" right={web} onPress={() => go('/alerts')} />
+          <Row icon="notifications-outline" title="Alerts" subtitle="Low stock, new orders, payments" onPress={() => go('/alerts', 'Alerts')} />
         </Glass>
       </Section>
       {can('settings.manage') || owner || can('billing.manage') ? (
         <Section title="Settings">
           <Glass padded={false} style={{ paddingHorizontal: 14 }}>
-            {can('settings.manage') ? <Row icon="settings-outline" title="Business settings" subtitle="Name, GSTIN, address, logo, branches" right={web} onPress={() => go('/settings')} /> : null}
-            {can('settings.manage') ? <Row icon="color-palette-outline" title="Invoice design" subtitle="Look, colour, footer and terms on bills" right={web} onPress={() => go('/settings/invoice')} /> : null}
-            {can('settings.manage') ? <Row icon="business-outline" title="Bank accounts" subtitle="Bank and UPI printed on bills" right={web} onPress={() => go('/settings/banks')} /> : null}
-            {can('settings.manage') ? <Row icon="card-outline" title="Online payments" subtitle="Razorpay links for your customers" right={web} onPress={() => go('/settings/payments')} /> : null}
-            {can('settings.manage') ? <Row icon="logo-whatsapp" title="WhatsApp" subtitle="Send bills and reminders automatically" right={web} onPress={() => go('/settings/whatsapp')} /> : null}
-            {can('settings.manage') && !it ? <Row icon="storefront-outline" title="Online store" subtitle="Your CrazyShoppe store" right={web} onPress={() => go('/settings/online-store')} /> : null}
+            {can('settings.manage') ? <Row icon="settings-outline" title="Business settings" subtitle="Name, GSTIN, address, logo, branches" onPress={() => go('/settings', 'Business settings')} /> : null}
+            {can('settings.manage') ? <Row icon="color-palette-outline" title="Invoice design" subtitle="Look, colour, footer and terms on bills" onPress={() => go('/settings/invoice', 'Invoice design')} /> : null}
+            {can('settings.manage') ? <Row icon="business-outline" title="Bank accounts" subtitle="Bank and UPI printed on bills" onPress={() => go('/settings/banks', 'Bank accounts')} /> : null}
+            {can('settings.manage') ? <Row icon="card-outline" title="Online payments" subtitle="Razorpay links for your customers" onPress={() => go('/settings/payments', 'Online payments')} /> : null}
+            {can('settings.manage') ? <Row icon="logo-whatsapp" title="WhatsApp" subtitle="Send bills and reminders automatically" onPress={() => go('/settings/whatsapp', 'WhatsApp')} /> : null}
+            {can('settings.manage') && !it ? <Row icon="storefront-outline" title="Online store" subtitle="Your CrazyShoppe store" onPress={() => go('/settings/online-store', 'Online store')} /> : null}
             {owner && f?.online_store ? <CrazyShoppeDisconnect /> : null}
             {owner ? <Row icon="people-circle-outline" title="Staff and roles" subtitle="Add staff, choose what each role can do" onPress={() => router.push('/team')} /> : null}
             {owner ? <Row icon="card-outline" title="Business card" subtitle="Share your digital visiting card" onPress={() => router.push('/card')} /> : null}
@@ -101,7 +98,6 @@ export default function More() {
           </Glass>
         </Section>
       ) : null}
-      {webErr ? <T color={colors.danger} style={{ marginBottom: 10 }}>{webErr}</T> : null}
         </>
       )}
       <Section title="This phone">

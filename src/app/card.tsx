@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 
@@ -7,7 +8,6 @@ import { Qr } from '@/components/Qr';
 import { Button, ErrorNote, Glass, Loading, Screen, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
-import { openWebsite } from '@/lib/website';
 
 type CardData = { name: string; phone: string | null; email: string | null; address: string | null; gstin: string | null; upi: string | null; type: string | null; logo: string | null; initials: string };
 type Design = { key: string; label: string; url: string; colours: [string, string, string, string] };
@@ -95,7 +95,7 @@ export default function Card() {
             <Glass style={{ marginTop: 16, borderColor: '#F2A600' }}>
               <T weight="700">Make it complete</T>
               <T size={13} muted style={{ marginTop: 4 }}>Your card has no {[!data.card.phone && 'phone number', !data.card.upi && 'UPI ID for the pay QR', !data.card.logo && 'logo'].filter(Boolean).join(', ')} yet.</T>
-              <Button title="Add them on the website" small kind="ghost" icon="open" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => openWebsite('/settings', colors).catch(() => undefined)} />
+              <Button title="Add them in Business settings" small kind="ghost" icon="settings" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => router.push({ pathname: '/web', params: { path: '/settings', title: 'Business settings' } })} />
             </Glass>
           ) : null}
           <Glass style={{ marginTop: 16 }}>
