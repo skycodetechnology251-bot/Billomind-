@@ -79,6 +79,9 @@ function Navigator() {
         headerTitleStyle: { color: colors.onAppBar, ...font('700') },
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: 'transparent' },
+        // Screens slide in from the side; pressing back slides them out.
+        animation: 'slide_from_right',
+        animationDuration: 260,
       }}>
         {/* Login comes first, so a signed-out app always opens on it (the first screen listed is where the app starts). */}
         <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
@@ -121,6 +124,7 @@ function Navigator() {
         {/* Open to everyone, signed in or not. Kept last: it must never be the screen the app opens on. */}
         <Stack.Screen name="about" options={{ title: 'About us' }} />
         <Stack.Screen name="web" options={{ title: 'BilloMind' }} />
+        <Stack.Screen name="google" options={{ headerShown: false }} />
       </Stack>
     </>
   );

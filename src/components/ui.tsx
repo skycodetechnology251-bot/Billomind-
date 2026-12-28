@@ -11,6 +11,7 @@ import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useColors } from '@/lib/auth';
 import { font } from '@/lib/fonts';
 import { Appear, PressScale } from '@/lib/motion';
+import { fs, MAX_TEXT_SCALE } from '@/lib/scale';
 import { Icon, type IconName } from './Icon';
 
 export type { IconName };
@@ -71,7 +72,7 @@ export function TopBar({ title, subtitle, left, right, children, inset = true }:
   const c = useColors();
   const top = useSafeAreaInsets().top;
   return (
-    <LinearGradient colors={c.dark ? ['#1A2A57', '#122247'] : ['#FF3654', '#FF553A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+    <LinearGradient colors={c.barGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
       style={[s.topBar, { paddingTop: (inset ? top : 0) + 10, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, boxShadow: c.dark ? `inset 0 -2px 0 ${c.appBarLine}` : '0 6px 18px rgba(255,54,84,0.25)' }]}>
       {title ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
@@ -98,7 +99,7 @@ export function SearchBox({ value, onChangeText, placeholder, label, onSubmit, r
       <Icon name="search" size={20} color={c.muted} />
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={c.placeholder} autoCorrect={false}
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={onSubmit} returnKeyType="search"
-        style={[{ flex: 1, color: c.text, fontSize: 15, paddingVertical: 10 }, font('400')]} accessibilityLabel={label} />
+        style={[{ flex: 1, color: c.text, fontSize: fs(15), paddingVertical: 10 }, font('400')]} accessibilityLabel={label} />
       {value ? <IconButton icon="close-circle" label="Clear search" onPress={() => onChangeText('')} size={18} color={c.muted} /> : null}
       {right}
     </View>
@@ -162,17 +163,31 @@ export function T({ children, style, muted, size = 15, weight, numberOfLines, co
   const c = useColors();
   // A weight given in style (fontWeight) picks the matching Raleway file too.
   const w = (StyleSheet.flatten(style)?.fontWeight as TextStyle['fontWeight']) ?? weight;
-  return <Text numberOfLines={numberOfLines} style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: size }, style, font(w), { fontWeight: undefined }]}>{children}</Text>;
+  const own = StyleSheet.flatten(style)?.fontSize;
+  return <Text numberOfLines={numberOfLines} maxFontSizeMultiplier={MAX_TEXT_SCALE}
+    style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: fs(size) }, style, own ? { fontSize: fs(own) } : null, font(w), { fontWeight: undefined }]}>{children}</Text>;
 }
 
 export function H({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
   return <T size={22} weight="700" style={[{ marginBottom: 4 }, style]}>{children}</T>;
 }
 
+/** The small colour bar before a section title. */
+function SectionMark() {
+  const c = useColors();
+  return <View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: c.brand }} />;
+}
+
 export function Section({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
     <View style={{ marginTop: 18 }}>
-      <View style={s.sectionHead}><T size={13} weight="700" muted style={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>{title}</T>{right}</View>
+      <View style={s.sectionHead}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <SectionMark />
+          <T size={13} weight="700" muted style={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>{title}</T>
+        </View>
+        {right}
+      </View>
       {children}
     </View>
   );
@@ -191,9 +206,9 @@ export function Button({ title, onPress, icon, kind = 'primary', disabled, busy,
   return (
     <PressScale accessibilityRole="button" accessibilityLabel={title} onPress={onPress} disabled={disabled || busy} scaleTo={0.96}
       style={[s.btn, small && s.btnSmall, { backgroundColor: bg, borderColor: kind === 'ghost' ? c.border : bg, opacity: disabled ? 0.5 : 1 },
-        kind === 'primary' && !disabled ? { boxShadow: `0 4px 14px ${c.cta}55` } : null, style]}>
+        kind === 'primary' && !disabled ? { boxShadow: `0 2px 4px ${c.cta}33, 0 8px 20px ${c.cta}55` } : kind === 'ghost' ? { boxShadow: c.dark ? 'none' : '0 1px 3px rgba(0,0,0,0.06)' } : null, style]}>
       {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={small ? 16 : 20} color={fg} /> : null}
-      <Text style={[{ color: fg, fontSize: small ? 13 : 15 }, font('700')]}>{title}</Text>
+      <Text maxFontSizeMultiplier={MAX_TEXT_SCALE} numberOfLines={2} style={[{ color: fg, fontSize: fs(small ? 13 : 15), textAlign: 'center', flexShrink: 1 }, font('700')]}>{title}</Text>
     </PressScale>
   );
 }
@@ -230,7 +245,7 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} scaleTo={0.93}
       style={[s.chip, { backgroundColor: active ? (c.dark ? c.brandText : c.brand) : c.surface, borderColor: active ? (c.dark ? c.brandText : c.brand) : c.border }]}>
-      <Text style={[{ color: active ? (c.dark ? '#1B2540' : '#fff') : c.text, fontSize: 13 }, font('700')]}>{label}</Text>
+      <Text style={[{ color: active ? (c.dark ? '#1B2540' : '#fff') : c.text, fontSize: fs(13) }, font('700')]}>{label}</Text>
     </PressScale>
   );
 }
@@ -239,22 +254,22 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
   const c = useColors();
   const map = { neutral: [c.neutralSoft, c.muted], good: ['rgba(56,142,60,0.14)', c.good], warn: [c.dark ? 'rgba(253,189,153,0.14)' : '#FFE9D9', c.warn], bad: ['rgba(186,26,26,0.12)', c.danger], brand: [c.brandChip, c.brandText] } as const;
   const [bg, fg] = map[tone];
-  return <View style={[s.badge, { backgroundColor: bg }]}><Text style={[{ color: fg, fontSize: 11 }, font('700')]}>{label}</Text></View>;
+  return <View style={[s.badge, { backgroundColor: bg }]}><Text style={[{ color: fg, fontSize: fs(11) }, font('700')]}>{label}</Text></View>;
 }
 
 export function Row({ title, subtitle, right, onPress, icon, image }: { title: string; subtitle?: string; right?: React.ReactNode; onPress?: () => void; icon?: IconName; image?: React.ReactNode }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => [s.row, { borderBottomColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
-      {image ?? (icon ? <View style={[s.rowIcon, { backgroundColor: c.brandSoft }]}><Icon name={icon} size={18} color={c.brandText} /></View> : null)}
+    <PressScale onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} scaleTo={0.98}
+      style={[s.row, { borderBottomColor: c.line }]}>
+      {image ?? (icon ? <View style={[s.rowIcon, { backgroundColor: c.brandSoft, boxShadow: c.dark ? 'none' : `0 2px 6px ${c.brand}22` }]}><Icon name={icon} size={18} color={c.brandText} /></View> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         <T weight="600" numberOfLines={1}>{title}</T>
         {subtitle ? <T size={13} muted numberOfLines={2}>{subtitle}</T> : null}
       </View>
       {right}
       {onPress ? <Icon name="chevron-forward" size={16} color={c.muted} /> : null}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -309,7 +324,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
     <Glass style={{ flex: 1, minWidth: 100, overflow: 'hidden' }}>
       <LinearGradient colors={statTint(label, c.dark)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <T size={12} muted weight="600" style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</T>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ marginTop: 4, fontSize: 22, color: tone ?? c.text }, font('800')]}>{value}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ marginTop: 4, fontSize: fs(24), color: tone ?? c.text }, font('800')]}>{value}</Text>
       {hint ? <T size={12} muted style={{ marginTop: 2 }}>{hint}</T> : null}
     </Glass>
   );
@@ -334,7 +349,7 @@ const s = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, borderWidth: 1, paddingVertical: 13, paddingHorizontal: 22 },
   btnSmall: { paddingVertical: 8, paddingHorizontal: 14 },
   iconBtn: { padding: 6 },
-  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: Platform.OS === 'ios' ? 13 : 10, fontSize: 16 },
+  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: Platform.OS === 'ios' ? 13 : 10, fontSize: fs(16) },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, marginRight: 8, marginBottom: 8 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, alignSelf: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },

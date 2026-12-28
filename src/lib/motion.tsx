@@ -25,7 +25,7 @@ let burstCount = 0;
 function nextDelay(): number {
   const now = Date.now();
   if (now - burstAt > 600) { burstAt = now; burstCount = 0; }
-  return Math.min(burstCount++ * 55, 330);
+  return Math.min(burstCount++ * 70, 420);
 }
 
 /** Fades and slides its content up a little when it first shows. */
@@ -35,12 +35,12 @@ export function Appear({ children, style, delay }: { children: React.ReactNode; 
   const [wait] = useState(() => delay ?? nextDelay());
   useEffect(() => {
     if (still) return;
-    const a = Animated.timing(v, { toValue: 1, duration: 340, delay: wait, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE });
+    const a = Animated.timing(v, { toValue: 1, duration: 460, delay: wait, easing: Easing.out(Easing.back(1.1)), useNativeDriver: NATIVE });
     a.start();
     return () => a.stop();
   }, [v, wait, still]);
   return (
-    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>
+    <Animated.View style={[style, { opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
       {children}
     </Animated.View>
   );

@@ -5,7 +5,8 @@ import { Platform } from 'react-native';
 
 import { api, ApiError, configureApi, SERVER } from './api';
 import { storage } from './storage';
-import { DEFAULT_THEME, palette, useDark, type Palette } from './theme';
+import { clearApiCache } from './useApi';
+import { DEFAULT_THEME, palette, personalize, useDark, type Palette } from './theme';
 import type { Bootstrap, Permission } from './types';
 
 export type GoogleSignup = { email: string; name: string; ticket: string };
@@ -19,6 +20,7 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (form: Record<string, unknown>) => Promise<void>;
   signInWithGoogle: () => Promise<GoogleSignup | 'signed-in' | null>;
+  swapGoogle: (code: string) => Promise<GoogleSignup | 'signed-in' | null>;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
   can: (p: Permission) => boolean;
@@ -27,6 +29,17 @@ type AuthState = {
 
 const Ctx = createContext<AuthState | null>(null);
 const KEY = 'billomind.session';
+
+/** One-time Google codes being swapped (so the browser sheet and the app link never use one twice). */
+const googleSwaps = new Map<string, Promise<GoogleSignup | 'signed-in' | null>>();
+/** Set while "Continue with Google" waits; the app link (src/app/google.tsx) hands its address here. */
+let googleWaiter: ((url: string) => void) | null = null;
+/** Called by the billomind://google screen: true when a waiting sign-in took the link. */
+export function handGoogleLink(url: string): boolean {
+  if (!googleWaiter) return false;
+  googleWaiter(url); googleWaiter = null;
+  return true;
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -74,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   /** With a new token: signed in only once the shop's details have loaded; otherwise the error shows on the screen. */
   const finish = useCallback(async (token: string) => {
+    clearApiCache();   // a new sign-in never sees the last person's screens
     const s = server;
     configureApi({ server: s, token }, () => { setToken(null); setBoot(null); });
     let b: Bootstrap;
@@ -101,21 +115,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [server, finish]);
 
   /**
-   * Continue with Google: the website's Google page opens in the phone's browser and comes back to billomind://google.
-   * A known email signs in; a new one returns its name, email and a ticket for the sign-up form. null = cancelled.
+   * Continue with Google: the website's Google page opens in the phone's browser, and its last page opens the app
+   * again at billomind://google?code=… (the browser sheet may hand it back, or Android may open the app with it — see
+   * src/app/google.tsx). Either way the one-time code is swapped once. A known email signs in; a new one returns its
+   * name, email and a ticket for the sign-up form. null = cancelled.
    */
+  const swapGoogle = useCallback((code: string) => {
+    let p = googleSwaps.get(code);
+    if (!p) {
+      p = (async () => {
+        configureApi({ server, token: null });
+        const res = await api.post<{ token?: string; signup?: GoogleSignup }>('/auth/google', { code, device_name: deviceName() });
+        if (res.token) { await finish(res.token); return 'signed-in' as const; }
+        return res.signup ?? null;
+      })();
+      googleSwaps.set(code, p);
+    }
+    return p;
+  }, [server, finish]);
+
   const signInWithGoogle = useCallback(async (): Promise<GoogleSignup | 'signed-in' | null> => {
     configureApi({ server, token: null });
+    const arrived = new Promise<string>((resolve) => { googleWaiter = resolve; });
     const r = await WebBrowser.openAuthSessionAsync(`${server}/auth/google?app=1`, 'billomind://google');
-    if (r.type !== 'success') return null;
-    const q = new URL(r.url.replace('billomind://google', 'https://x.invalid/')).searchParams;
+    let url = r.type === 'success' ? r.url : null;
+    // Android may close the browser sheet first and open the app with the link a moment later.
+    if (!url) url = await Promise.race([arrived, new Promise<null>((res) => setTimeout(() => res(null), 1500))]);
+    googleWaiter = null;
+    if (!url) return null;
+    const q = new URL(url.replace(/^billomind:\/\/google\/?/, 'https://x.invalid/')).searchParams;
     if (q.get('error')) throw new ApiError(q.get('error') ?? 'Google sign-in did not finish.', 0);
     const code = q.get('code');
-    if (!code) return null;
-    const res = await api.post<{ token?: string; signup?: GoogleSignup }>('/auth/google', { code, device_name: deviceName() });
-    if (res.token) { await finish(res.token); return 'signed-in'; }
-    return res.signup ?? null;
-  }, [server, finish]);
+    return code ? swapGoogle(code) : null;
+  }, [server, swapGoogle]);
 
   /** A new business on the free trial, made from the app; the owner is signed in straight away. */
   const signUp = useCallback(async (form: Record<string, unknown>) => {
@@ -125,6 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [server, finish]);
 
   const signOut = useCallback(async () => {
+    clearApiCache();
     try { await api.del('/auth/token'); } catch { /* offline: forget it here anyway */ }
     await storage.remove('billomind.boot');
     await clear();
@@ -140,11 +173,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [load]);
 
   const value = useMemo<AuthState>(() => ({
-    ready, server, token, boot, error, signIn, signUp, signInWithGoogle, signOut,
+    ready, server, token, boot, error, signIn, signUp, signInWithGoogle, swapGoogle, signOut,
     reload,
     can: (p) => !!boot?.user.permissions.includes(p),
-    colors: palette(boot?.business.theme ?? DEFAULT_THEME, dark),
-  }), [ready, server, token, boot, error, signIn, signUp, signInWithGoogle, signOut, reload, dark]);
+    colors: boot?.business.types?.includes('personal') ? personalize(palette(boot.business.theme ?? DEFAULT_THEME, dark)) : palette(boot?.business.theme ?? DEFAULT_THEME, dark),
+  }), [ready, server, token, boot, error, signIn, signUp, signInWithGoogle, swapGoogle, signOut, reload, dark]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

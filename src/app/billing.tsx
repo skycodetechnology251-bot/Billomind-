@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, View } from 'react-native';
@@ -17,7 +18,15 @@ type Billing = {
   plans: PlanRow[];
   payments: { date: string | null; amount: number; status: string; reference: string | null; method: string | null }[];
   online: boolean;
+  personal: { plus: boolean; free: Record<Usage, number>; used: Record<Usage, number> } | null;
 };
+type Usage = 'family' | 'groups' | 'entries_per_month' | 'ai_reports_per_month';
+const USAGE: { key: Usage; label: string; icon: React.ComponentProps<typeof Icon>['name'] }[] = [
+  { key: 'family', label: 'Family members', icon: 'people-outline' },
+  { key: 'groups', label: 'Grocery groups', icon: 'cart' },
+  { key: 'entries_per_month', label: 'Money entries this month', icon: 'receipt-outline' },
+  { key: 'ai_reports_per_month', label: 'AI money reports this month', icon: 'sparkles' },
+];
 
 const STATUS: Record<string, [string, 'good' | 'warn' | 'bad' | 'neutral']> = {
   active: ['Active', 'good'], trialing: ['Free trial', 'warn'], pending: ['Waiting for payment', 'warn'], past_due: ['Payment failed', 'bad'],
@@ -86,6 +95,100 @@ export default function BillingScreen() {
   const [label, tone] = STATUS[c.status] ?? [c.status, 'neutral' as const];
   const hasYearly = data.plans.some((p) => p.yearly > 0);
   const saveMost = Math.max(0, ...data.plans.map((p) => (p.monthly > 0 && p.yearly > 0 ? Math.round(100 - (p.yearly * 100) / (p.monthly * 12)) : 0)));
+
+  // Personal (family money) accounts: free with limits, or Personal Plus with none.
+  if (data.personal) {
+    const pp = data.personal;
+    const plus = data.plans.find((p) => p.code === 'personal_plus') ?? data.plans[0];
+    const price = plus ? (cycle === 'yearly' ? plus.yearly : plus.monthly) : 0;
+    const canPay = !!plus && data.online && (cycle === 'yearly' ? plus.pay_yearly : plus.pay_monthly);
+    return (
+      <Screen refreshing={loading} onRefresh={reload}>
+        <LinearGradient colors={colors.barGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, padding: 20, marginBottom: 14, boxShadow: '0 10px 26px rgba(90,60,200,0.28)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={pp.plus ? 'workspace-premium' : 'home-outline'} size={26} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T size={13} weight="600" color="rgba(255,255,255,0.9)">Your plan</T>
+              <T size={24} weight="800" color="#FFFFFF">{pp.plus ? 'Personal Plus' : 'Free'}</T>
+            </View>
+          </View>
+          <T size={13} color="rgba(255,255,255,0.92)" style={{ marginTop: 10 }}>
+            {pp.plus ? `No limits for your family.${c.ends_at ? ` Renews ${shortDate(c.ends_at)}.` : ''}` : 'Free for your family, with a few limits. Personal Plus removes them.'}
+          </T>
+        </LinearGradient>
+        {note ? <T weight="600" color={colors.good} style={{ marginBottom: 10 }}>{note}</T> : null}
+        {waiting ? <T muted style={{ marginBottom: 10 }}>Waiting for Razorpay to confirm…</T> : null}
+
+        <Section title={pp.plus ? 'What you use' : 'Your free plan'}>
+          <Glass>
+            {USAGE.map((u, i) => {
+              const used = pp.used[u.key] ?? 0;
+              const max = pp.free[u.key];
+              const share = pp.plus ? 0 : Math.min(1, used / Math.max(1, max));
+              const tint = share >= 1 ? colors.danger : share >= 0.8 ? '#E8710A' : colors.brand;
+              return (
+                <View key={u.key} style={{ marginTop: i ? 14 : 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Icon name={u.icon} size={18} color={colors.brandText} />
+                    <T weight="600" style={{ flex: 1 }}>{u.label}</T>
+                    <T weight="800" color={pp.plus ? colors.text : tint}>{pp.plus ? `${used} · no limit` : `${used} of ${max}`}</T>
+                  </View>
+                  {!pp.plus ? (
+                    <View style={{ height: 6, borderRadius: 3, marginTop: 6, backgroundColor: colors.brandSoft, overflow: 'hidden' }}>
+                      <View style={{ width: `${share * 100}%`, height: 6, borderRadius: 3, backgroundColor: tint }} />
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </Glass>
+        </Section>
+
+        {plus && !pp.plus ? (
+          <Section title="Personal Plus">
+            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', padding: 4, borderRadius: 26, marginBottom: 12, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.glassEdge }}>
+              {(['monthly', 'yearly'] as const).map((k) => (
+                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: cycle === k }} onPress={() => setCycle(k)}
+                  style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 22, backgroundColor: cycle === k ? colors.brand : 'transparent' }}>
+                  <T weight="800" color={cycle === k ? '#FFFFFF' : colors.text}>{k === 'monthly' ? 'Pay monthly' : 'Pay yearly'}</T>
+                  {k === 'yearly' && saveMost > 0 ? <T size={11} weight="600" color={cycle === k ? '#FFFFFF' : colors.good}>Save {saveMost}%</T> : null}
+                </Pressable>
+              ))}
+            </View>
+            <Glass strong>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+                <T size={30} weight="800">{rupees(cycle === 'yearly' ? Math.floor(plus.yearly / 12) : plus.monthly, { decimals: false })}</T>
+                <T muted>/ month</T>
+              </View>
+              <T size={12} muted>{cycle === 'yearly' ? `${rupees(plus.yearly, { decimals: false })} paid once a year` : 'Paid every month · cancel any time'}</T>
+              {['Family members: no limit', 'Grocery groups: no limit', 'Money entries: no limit', 'AI money reports: no limit'].map((t) => (
+                <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
+                  <Icon name="checkmark-circle" size={20} color={colors.good} filled /><T>{t}</T>
+                </View>
+              ))}
+              <Button title={canPay ? `Get Personal Plus · ${rupees(price, { decimals: false })}` : 'Online payment is not set up yet'} icon="card-outline"
+                disabled={!canPay || !!busy} busy={busy === plus.code} onPress={() => pay(plus)} style={{ marginTop: 16 }} />
+              {!data.online ? <T size={12} muted style={{ marginTop: 8 }}>Ask your BilloMind administrator to switch on Razorpay.</T> : null}
+            </Glass>
+          </Section>
+        ) : null}
+        {data.payments.length ? (
+          <Section title="Payments">
+            <Glass padded={false} style={{ paddingHorizontal: 14 }}>
+              {data.payments.map((p, i) => (
+                <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+                  <T>{p.date ? shortDate(p.date) : ''} · {p.status}</T><T weight="700">{rupees(p.amount)}</T>
+                </View>
+              ))}
+            </Glass>
+          </Section>
+        ) : null}
+        <T size={12} muted style={{ textAlign: 'center', marginTop: 8 }}>Payments are made on Razorpay’s secure page: UPI, cards, net banking.</T>
+      </Screen>
+    );
+  }
 
   return (
     <Screen refreshing={loading} onRefresh={reload}>

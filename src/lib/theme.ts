@@ -71,9 +71,12 @@ export function palette(theme: Theme, dark: boolean) {
     // The page: a soft colourful wash (coral, peach, sky) with three glowing blobs behind the glass.
     gradient: dark ? ['#0A1630', '#101D3F', '#1A1238'] as const : ['#FFE4E9', '#FFF3E6', '#E6F0FF'] as const,
     blobs: dark ? ['rgba(255,54,84,0.30)', 'rgba(34,88,181,0.45)', 'rgba(0,184,148,0.22)'] : ['rgba(255,54,84,0.30)', 'rgba(37,125,224,0.24)', 'rgba(0,184,148,0.22)'],
+    // Top bars and hero cards.
+    barGradient: (dark ? ['#1A2A57', '#122247'] : ['#FF3654', '#FF553A']) as readonly [string, string],
     // Cards: rounded glass with a soft coloured shadow.
     radius: 18,
-    shadow: dark ? '0 8px 24px rgba(0,0,0,0.35)' : '0 8px 24px rgba(207,44,68,0.10)',
+    // Two soft layers: a close one for the edge and a wide one for depth.
+    shadow: dark ? '0 1px 2px rgba(0,0,0,0.4), 0 10px 28px rgba(0,0,0,0.38)' : '0 1px 3px rgba(27,37,64,0.06), 0 12px 30px rgba(207,44,68,0.12)',
     shadowSmall: dark ? '0 1px 4px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.06)',
     // The menu bar: white, the chosen tab on light peach.
     bar: dark ? 'rgba(18,34,71,0.72)' : 'rgba(255,255,255,0.72)',
@@ -125,4 +128,27 @@ function hexA(hex: string, a: number): string {
   const h = hex.replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/**
+ * Personal (family money) accounts have a look of their own: violet and blue instead of the shop coral, with a soft
+ * lavender, sky and mint background, so home use never feels like the shop till.
+ */
+export function personalize<C extends ReturnType<typeof palette>>(c: C): C {
+  return {
+    ...c,
+    brand: c.dark ? '#9C86F5' : '#6A4CE2',
+    brandText: c.dark ? '#C3B6FA' : '#5638C9',
+    brandSoft: c.dark ? 'rgba(156,134,245,0.16)' : '#EEE9FF',
+    brandChip: c.dark ? 'rgba(156,134,245,0.22)' : '#E3DBFF',
+    cta: c.dark ? '#8B72F2' : '#6A4CE2',
+    onCta: '#FFFFFF',
+    accent: c.dark ? '#8B72F2' : '#6A4CE2',
+    appBar: c.dark ? c.appBar : '#6A4CE2',
+    onAppBar: c.dark ? c.onAppBar : '#FFFFFF',
+    gradient: c.dark ? ['#0B1433', '#141B45', '#0E2A3A'] as const : ['#EEE8FF', '#EAF3FF', '#E6FAF3'] as const,
+    blobs: c.dark ? ['rgba(122,92,240,0.34)', 'rgba(37,125,224,0.34)', 'rgba(0,184,148,0.22)'] : ['rgba(122,92,240,0.26)', 'rgba(37,125,224,0.22)', 'rgba(0,184,148,0.20)'],
+    barGradient: (c.dark ? ['#241E5C', '#122247'] : ['#6A4CE2', '#2F7FE0']) as readonly [string, string],
+    shadow: c.dark ? c.shadow : '0 1px 3px rgba(27,37,64,0.06), 0 12px 30px rgba(90,60,200,0.14)',
+  };
 }

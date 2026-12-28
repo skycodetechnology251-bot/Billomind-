@@ -49,7 +49,7 @@ export function PersonalHome() {
   const pie = f ? slices(view === 'spent' ? f.spent_by_category : f.income_by_source, !!colors.dark) : [];
 
   const header = (
-    <LinearGradient colors={colors.dark ? ['#122247', '#0A1630'] : ['#FF3654', '#FF553A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+    <LinearGradient colors={colors.barGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
       style={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 22, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
