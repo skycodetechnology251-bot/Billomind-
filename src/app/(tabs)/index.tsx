@@ -6,6 +6,8 @@ import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-nativ
 import { Badge, Button, ErrorNote, Glass, Screen, Section, T, TopBar } from '@/components/ui';
 import { api } from '@/lib/api';
 import { CrazyShoppeLink } from '@/components/CrazyShoppeLink';
+import { AreaTrend } from '@/components/goals';
+import { MonthGoal } from '@/components/MonthGoal';
 import { Pie, slices } from '@/components/personal/Pie';
 import { PersonalHome } from '@/components/personal/PersonalHome';
 import { useAuth } from '@/lib/auth';
@@ -106,6 +108,7 @@ function ShopHome() {
             </View>
           </Glass>
 
+          {data.goal ? <MonthGoal goal={data.goal} bills={data.month?.bills ?? 0} onChanged={reload} /> : null}
           <CrazyShoppeLink />
           <Attention data={data} />
 
@@ -194,7 +197,6 @@ function TodayCard({ data }: { data: Dashboard }) {
   const { colors } = useAuth();
   const tdy = data.today ?? { bills: 0, total: 0 };
   const yday = data.yesterday ?? 0;
-  const max = Math.max(1, ...data.last7.map((d) => d.total));
   const change = yday ? Math.round(((tdy.total - yday) / yday) * 100) : null;
   const avg = tdy.bills ? Math.round(tdy.total / tdy.bills) : 0;
   const week = data.last7.reduce((a, d) => a + d.total, 0);
@@ -233,20 +235,17 @@ function TodayCard({ data }: { data: Dashboard }) {
         {change !== null ? <Pill icon={change >= 0 ? 'trending-up' : 'trending-down'} text={`${change >= 0 ? '+' : ''}${change}% vs yesterday`} /> : null}
       </View>
 
-      {/* Last 7 days: today stands out */}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 74, gap: 7, marginTop: 16 }}
-        accessibilityLabel={`Sales over the last 7 days: ${data.last7.map((d) => rupees(d.total, { decimals: false })).join(', ')}`}>
-        {data.last7.map((d, i) => {
-          const isToday = i === data.last7.length - 1;
-          return (
-            <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-              <GrowBar height={Math.max(4, (d.total / max) * 54)} delay={250 + i * 60} color={isToday ? '#fff' : 'rgba(255,255,255,0.38)'} />
-              <T size={10} color={isToday ? '#fff' : 'rgba(255,255,255,0.75)'} weight={isToday ? '800' : '500'}>
-                {isToday ? 'Today' : new Date(d.date).toLocaleDateString('en-IN', { weekday: 'narrow' })}
-              </T>
-            </View>
-          );
-        })}
+      {/* Last 7 days as a soft trend, today ringed */}
+      <View style={{ marginTop: 12, marginHorizontal: -4 }}>
+        <AreaTrend values={data.last7.map((d) => d.total)} color="#FFFFFF" ring={colors.brand} fillOpacity={0.35} height={70}
+          label={`Sales over the last 7 days: ${data.last7.map((d) => rupees(d.total, { decimals: false })).join(', ')}`} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, marginTop: 2 }}>
+          {data.last7.map((d, i) => {
+            const isToday = i === data.last7.length - 1;
+            return <T key={d.date} size={10} color={isToday ? '#fff' : 'rgba(255,255,255,0.75)'} weight={isToday ? '800' : '500'}>
+              {isToday ? 'Today' : new Date(d.date).toLocaleDateString('en-IN', { weekday: 'narrow' })}</T>;
+          })}
+        </View>
       </View>
 
       <View style={{ flexDirection: 'row', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.22)' }}>
@@ -279,19 +278,6 @@ function ReadyCard() {
       </LinearGradient>
     </Appear>
   );
-}
-
-/** One day's bar: grows up from the bottom when the card shows. */
-function GrowBar({ height, delay, color }: { height: number; delay: number; color: string }) {
-  const still = useReducedMotion();
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (still) { v.setValue(1); return; }
-    const a = Animated.spring(v, { toValue: 1, delay, useNativeDriver: NATIVE, speed: 10, bounciness: 6 });
-    a.start();
-    return () => a.stop();
-  }, [v, delay, still]);
-  return <Animated.View style={{ width: '100%', height, borderRadius: 4, backgroundColor: color, transformOrigin: 'bottom', transform: [{ scaleY: v }] }} />;
 }
 
 /** Grey shapes of the home screen that pulse while it loads. */

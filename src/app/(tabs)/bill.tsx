@@ -14,6 +14,7 @@ import { PressScale } from '@/lib/motion';
 import type { Page, ProductRow } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 import { Icon } from '@/components/Icon';
+import { KitchenStrip, MenuRow, ProceedBar } from '@/components/CafeMenu';
 
 type Colors = ReturnType<typeof useAuth>['colors'];
 const FAV = '__fav';
@@ -23,10 +24,12 @@ const FAV = '__fav';
  * (★ Favourites first), item cards with photos, and the ticket. On tablets the ticket sits beside the items.
  */
 export default function Bill() {
-  const { colors } = useAuth();
+  const { colors, boot } = useAuth();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const wide = width >= 900;
+  // Cafés and restaurants on phones: the kitchen board, a menu list with steppers and a "Proceed new order" bar.
+  const cafe = !!boot?.features.cafe && !wide;
   const cart = useCart();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
@@ -79,6 +82,7 @@ export default function Bill() {
         <FlatList horizontal showsHorizontalScrollIndicator={false} data={chips} keyExtractor={([k]) => k} style={{ flexGrow: 0 }}
           contentContainerStyle={{ gap: 8, paddingRight: 12 }}
           renderItem={({ item: [key, label] }) => <CraneChip label={label} on={!q && chip === key} onPress={() => { setQ(''); setCat(key); }} colors={colors} />} />
+        {cafe ? <KitchenStrip onNote={setNote} /> : null}
         {note ? (
           <Pressable onPress={() => setNote(null)} accessibilityRole="button" accessibilityLabel="Dismiss note"
             style={[st.note, { backgroundColor: colors.accentSoft }]}>
@@ -90,10 +94,15 @@ export default function Bill() {
       {error && !data ? <View style={{ padding: 16 }}><ErrorNote message={error} onRetry={reload} /></View> : null}
       {!data && !error ? <Loading /> : null}
       {data ? (
-        <FlatList key={columns} data={items} numColumns={columns} keyExtractor={(p) => String(p.id)}
+        cafe ? (
+          <FlatList data={items} keyExtractor={(p) => String(p.id)} contentContainerStyle={{ padding: 12, paddingBottom: 200 }} refreshing={loading} onRefresh={reload}
+            ListEmptyComponent={<Empty icon="search-outline" title="No items" text={q ? 'Press search to look up this code, or scan it.' : 'Add menu items on the Products tab.'} />}
+            renderItem={({ item: p }) => <MenuRow p={p} onAdd={add} />} />
+        ) : <FlatList key={columns} data={items} numColumns={columns} keyExtractor={(p) => String(p.id)}
           contentContainerStyle={{ padding: 12, paddingBottom: wide ? 24 : 200 }} refreshing={loading} onRefresh={reload} columnWrapperStyle={{ gap: 12 }}
           ListEmptyComponent={<Empty icon="search-outline" title="No items" text={q ? 'Press search to look up this code, or scan it.' : 'Add products on the Products tab.'} />}
-          renderItem={({ item: p }) => <ItemCard p={p} qty={cart.lines.find((l) => l.product.id === p.id)?.quantity} onPress={() => add(p)} colors={colors} w={cardW} />} />
+          renderItem={({ item: p }) => <ItemCard p={p} qty={cart.lines.find((l) => l.product.id === p.id)?.quantity} onPress={() => add(p)} colors={colors} w={cardW}
+            onLess={() => { const l = cart.lines.find((x) => x.product.id === p.id); if (!l) return; const n = Math.round((parseFloat(l.quantity) - 1) * 1000) / 1000; if (n <= 0) cart.remove(p.id); else cart.setQty(p.id, String(n)); }} />} />
       ) : null}
     </View>
   );
@@ -122,15 +131,9 @@ export default function Bill() {
       {/* Phones: a bar with the total; tap it for the ticket. */}
       {!wide && cart.lines.length > 0 ? (
         <View style={[st.sheetWrap, { paddingBottom: insets.bottom + 62 }]}>
-          <View style={[st.sheet, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: '0 -2px 14px rgba(27,37,64,0.12)' }]}>
+          <View style={[st.sheet, !showTicket ? { padding: 4, borderWidth: 0 } : { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: '0 -2px 14px rgba(27,37,64,0.12)' }]}>
             {showTicket ? <View style={{ maxHeight: Math.max(320, height - insets.top - insets.bottom - 190) }}><Ticket colors={colors} compact /></View> : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Pressable onPress={() => setShowTicket(true)} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel="Show ticket">
-                  <T size={12} muted>{count} item(s) · view ticket ▴{cart.previewing ? ' · updating…' : ''}</T>
-                  <T size={24} weight="800">{rupees(total)}</T>
-                </Pressable>
-                <PayButton total={total} colors={colors} />
-              </View>
+              <ProceedBar count={count} total={total} updating={cart.previewing} label={cafe ? 'Proceed order' : 'Proceed to pay'} onTicket={() => setShowTicket(true)} onProceed={() => router.push('/checkout')} />
             )}
             {showTicket ? (
               <Pressable onPress={() => setShowTicket(false)} accessibilityRole="button" accessibilityLabel="Hide ticket" style={{ alignItems: 'center', paddingTop: 6 }}>
@@ -153,16 +156,16 @@ function CraneChip({ label, on, onPress, colors }: { label: string; on: boolean;
   );
 }
 
-function ItemCard({ p, qty, onPress, colors, w }: { p: ProductRow; qty?: string; onPress: () => void; colors: Colors; w: number }) {
+function ItemCard({ p, qty, onPress, onLess, colors, w }: { p: ProductRow; qty?: string; onPress: () => void; onLess: () => void; colors: Colors; w: number }) {
   const out = p.stock !== null && parseFloat(p.stock) <= 0;
   const initials = p.name.split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase();
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add ${p.name}`} scaleTo={0.96} outerStyle={{ width: w }}
-      style={[st.card, { backgroundColor: colors.surface, borderColor: qty ? colors.brand : colors.border, borderWidth: qty ? 2 : 1, boxShadow: colors.shadow }]}>
+      style={[st.card, { backgroundColor: colors.surface, borderColor: qty ? colors.brand : colors.glassEdge, borderWidth: qty ? 1.5 : 1, boxShadow: qty ? `0 6px 18px ${colors.brand}26` : colors.shadow }]}>
       <View style={[st.photo, { backgroundColor: colors.brandSoft }]}>
         {p.image ? <Image source={{ uri: p.image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           : <T size={26} weight="800" color={colors.brandText}>{initials}</T>}
-        {qty ? <View style={[st.qty, { backgroundColor: colors.deal }]}><T size={12} weight="800" color={colors.onDeal}>{qty}</T></View> : null}
+        
       </View>
       <View style={{ padding: 10, gap: 2 }}>
         <T weight="700" numberOfLines={2}>{p.name}</T>
@@ -175,7 +178,17 @@ function ItemCard({ p, qty, onPress, colors, w }: { p: ProductRow; qty?: string;
             </View>
           ) : null}
         </View>
-        <T size={11} muted numberOfLines={1}>{p.sku}</T>
+        {qty ? (
+          <View style={[st.cardStep, { borderColor: colors.line }]}>
+            <Pressable onPress={onLess} hitSlop={6} accessibilityRole="button" accessibilityLabel={`One less ${p.name}`} style={[st.round, { borderColor: colors.border }]}>
+              <Icon name="remove" size={16} color={colors.text} />
+            </Pressable>
+            <T weight="800">{qty}</T>
+            <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={`One more ${p.name}`} style={[st.round, { backgroundColor: colors.brand, borderColor: colors.brand }]}>
+              <Icon name="add" size={16} color="#fff" />
+            </Pressable>
+          </View>
+        ) : <T size={11} muted numberOfLines={1}>{p.sku}</T>}
       </View>
     </PressScale>
   );
@@ -276,8 +289,9 @@ const st = StyleSheet.create({
   scan: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, height: 36 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, padding: 10, marginTop: 10 },
-  card: { borderRadius: 8, overflow: 'hidden', marginBottom: 12 },
-  photo: { aspectRatio: 1.5, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  card: { borderRadius: 18, overflow: 'hidden', marginBottom: 12 },
+  cardStep: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth },
+  photo: { aspectRatio: 1.5, margin: 6, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   qty: { position: 'absolute', top: 8, right: 8, minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   badge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   side: { width: 380, borderLeftWidth: StyleSheet.hairlineWidth, padding: 16 },

@@ -123,6 +123,18 @@ export type Dashboard = {
   price_ideas: number;
   online_orders_new: number;
   services?: { outstanding: number; overdue: number; renewals_30d: number };
+  /** Owner only, servers 1.16+: this month against last month, profit and the monthly target. */
+  goal?: SalesGoal;
+};
+
+export type SalesGoal = {
+  total: number; prev: number; change: number | null; profit: number | null; target: number | null; percent: number | null;
+  forecast: number; days_left: number; per_day_needed: number;
+};
+
+export type KitchenOrder = {
+  id: number; number: string; token: number | null; table: string | null; type: string; customer: string | null; by: string | null;
+  items: number; status: 'cooking' | 'ready'; label: string; minutes: number; total: number;
 };
 
 export type Report = {
@@ -134,6 +146,7 @@ export type Report = {
   payments: { method: string; label?: string; amount: number; count?: number }[];
   items: { name: string; category: string; qty: number; revenue: number; bills: number }[];
   categories: { category: string; qty: number; revenue: number; items: number }[];
+  goal?: SalesGoal;
 };
 
 export type Customer = { phone: string; name: string; bills: number; spent: number; last_at: string | null };

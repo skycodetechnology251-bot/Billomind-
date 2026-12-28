@@ -22,6 +22,7 @@ export const ICONS = {
   'stats-chart': 'bar_chart', trash: 'delete', 'trending-up': 'trending_up', 'trending-down': 'trending_down', star: 'star', radio: 'radio_button_checked',
   'arrow-down': 'south_west', 'arrow-up': 'north_east', 'pie-chart': 'donut_large', hourglass: 'hourglass_top', download: 'download', backup: 'backup', info: 'info', calendar: 'event', bank: 'account_balance', premium: 'workspace_premium',
   storefront: 'storefront', send: 'send', 'information-circle': 'info', location: 'place', business: 'account_balance', 'color-palette': 'palette', grid: 'category', layers: 'warehouse', open: 'open_in_new', 'request-quote': 'request_quote', resize: 'straighten', settings: 'settings', 'workspace-premium': 'workspace_premium', 'add-to-drive': 'add_to_drive', wallet: 'account_balance_wallet', history: 'history', cart: 'shopping_cart', 'cart-check': 'shopping_cart_checkout', payments: 'payments', dark: 'dark_mode', light: 'light_mode', menu: 'menu', 'arrow-back': 'arrow_back',
+  'arrow-forward': 'arrow_forward', restaurant: 'restaurant', fire: 'local_fire_department', flag: 'flag', savings: 'savings', subscriptions: 'subscriptions', table: 'table_restaurant', timer: 'timer', 'room-service': 'room_service', edit: 'edit',
 } as const;
 
 type Base = keyof typeof ICONS;

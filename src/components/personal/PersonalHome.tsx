@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { MoneySheet } from '@/components/personal/MoneySheet';
+import { SavingsCard, SubscriptionStack, type SavingsGoal, type Subscriptions } from '@/components/personal/Goals';
 import { Pie, slices } from '@/components/personal/Pie';
 import { Button, Chip, ErrorNote, Glass, IconButton, Loading, Screen, Section, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -16,6 +17,7 @@ type Report = {
   figures: { label: string; income: number; spent: number; saved: number; saving_rate: number | null; per_day: number; income_by_source: Record<string, number>; spent_by_category: Record<string, number>; entries: number };
   explain: { text: string; source: 'ai' | 'rules' | 'limit' } | null;
   limits: Record<string, number | null>; plus: boolean; entries_this_month: number;
+  goal?: SavingsGoal; subscriptions?: Subscriptions;
 };
 type Statement = { closing: number; lines: { id: number; date: string; kind: 'income' | 'expense'; category: string; amount: number; note: string | null }[] };
 const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -87,6 +89,7 @@ export function PersonalHome() {
       {!data && !error ? <Loading /> : null}
       {f ? (
         <>
+          {data?.goal ? <SavingsCard goal={data.goal} current={month === ym(new Date())} onChanged={refresh} /> : null}
           <Section title="This month">
             <Glass>
               <View style={{ flexDirection: 'row', marginBottom: 8 }}>
@@ -98,6 +101,7 @@ export function PersonalHome() {
               <Pie data={pie} total={view === 'spent' ? f.spent : f.income} centreLabel={view === 'spent' ? 'Spent' : 'Received'} />
             </Glass>
           </Section>
+          {data?.subscriptions ? <SubscriptionStack subs={data.subscriptions} /> : null}
           <Section title="Your month in words">
             <Glass>
               {data?.explain ? (

@@ -6,6 +6,7 @@ add_to_drive
 alarm
 apps
 arrow_back
+arrow_forward
 article
 auto_awesome
 backup
@@ -29,10 +30,12 @@ do_not_disturb_on
 done_all
 donut_large
 download
+edit
 error
 event
 expand_less
 expand_more
+flag
 flash_off
 flash_on
 flight
@@ -44,6 +47,7 @@ image
 info
 inventory_2
 light_mode
+local_fire_department
 login
 logout
 mail
@@ -64,6 +68,9 @@ receipt_long
 refresh
 remove
 request_quote
+restaurant
+room_service
+savings
 search
 sell
 send
@@ -76,8 +83,11 @@ south_west
 star
 storefront
 straighten
+subscriptions
 supervised_user_circle
 sync
+table_restaurant
+timer
 trending_down
 trending_up
 verified_user
