@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { FlatList, Image, Pressable, View } from 'react-native';
 
 import { Backdrop, Badge, Chip, Empty, ErrorNote, Glass, Loading, SearchBox, T, TopBar } from '@/components/ui';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { PressScale } from '@/lib/motion';
 import { rupees } from '@/lib/money';
@@ -22,6 +23,14 @@ export default function Products() {
     if (params.low === '1') setLow(true);
   }
   const { data, error, loading, reload } = useApi<Page<ProductRow>>('/mobile/products', { q, low: low ? 1 : undefined, per_page: 100 });
+  // Products without a barcode get their own in-store EAN-13 (for labels and scanning).
+  const [filling, setFilling] = useState(false);
+  const [fillMsg, setFillMsg] = useState<string | null>(null);
+  const fill = async () => {
+    setFilling(true); setFillMsg(null);
+    try { setFillMsg((await api.post<{ message: string }>('/mobile/products/barcodes', {})).message); reload(); }
+    catch (e) { setFillMsg(e instanceof Error ? e.message : String(e)); } finally { setFilling(false); }
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -47,6 +56,20 @@ export default function Products() {
           <Chip label="Low stock" active={low} onPress={() => setLow(true)} />
           {data?.total !== undefined ? <T muted size={13} style={{ marginLeft: 'auto', alignSelf: 'center' }}>{data.total} product(s)</T> : null}
         </View>
+        {can('products.manage') ? (
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+            <PressScale onPress={() => router.push({ pathname: '/web', params: { path: '/products/qr-labels?all=1&code=barcode', title: 'Barcode labels' } })} outerStyle={{ flex: 1 }} scaleTo={0.97}
+              accessibilityRole="button" accessibilityLabel="Print barcode labels for many products"
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.glassEdge }}>
+              <Icon name="print-outline" size={18} color={colors.brandText} /><T size={13} weight="700" color={colors.brandText}>Print labels</T>
+            </PressScale>
+            <PressScale onPress={fill} disabled={filling} outerStyle={{ flex: 1 }} scaleTo={0.97} accessibilityRole="button" accessibilityLabel="Give barcodes to products without one"
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.glassEdge, opacity: filling ? 0.6 : 1 }}>
+              <Icon name="barcode-outline" size={18} color={colors.brandText} /><T size={13} weight="700" color={colors.brandText}>{filling ? 'Making…' : 'Give barcodes'}</T>
+            </PressScale>
+          </View>
+        ) : null}
+        {fillMsg ? <T size={13} weight="600" color={colors.good} style={{ marginTop: 6 }}>{fillMsg}</T> : null}
       </View>
       {error && !data ? <View style={{ padding: 16 }}><ErrorNote message={error} onRetry={reload} /></View> : null}
       {!data && !error ? <Loading /> : null}

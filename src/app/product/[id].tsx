@@ -131,8 +131,16 @@ export default function Product() {
           <Glass>
             <Barcode modules={code.modules} text={code.text} />
             <T size={12} muted style={{ marginTop: 6 }}>
-              {code.kind === 'ean13' ? 'EAN-13 barcode number.' : p.barcode ? 'Code 128 (the barcode number is not EAN-13).' : 'No barcode number yet: the label uses the SKU (Code 128). Add one with Edit → Barcode.'}
+              {code.kind === 'ean13' ? 'EAN-13 barcode number.' : p.barcode ? 'Code 128 (the barcode number is not EAN-13).' : 'No barcode number yet: the label uses the SKU (Code 128).'}
             </T>
+            {!p.barcode && can('products.manage') ? (
+              <Button title="Make a barcode for this item" icon="barcode-outline" kind="ghost" style={{ marginTop: 8 }} busy={labelBusy === 'make'}
+                onPress={async () => {
+                  setLabelBusy('make'); setLabelMsg(null);
+                  try { const r = await api.post<{ message: string }>(`/mobile/products/${p.id}/barcode`, {}); setLabelMsg({ ok: true, text: r.message }); await reload(); }
+                  catch (e) { setLabelMsg({ ok: false, text: e instanceof Error ? e.message : String(e) }); } finally { setLabelBusy(null); }
+                }} />
+            ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 6 }}>
               <T style={{ flex: 1 }} weight="600">Copies</T>
               <IconButton icon="remove-circle-outline" label="Fewer labels" onPress={() => setCopies(Math.max(1, copies - 1))} />
