@@ -14,7 +14,7 @@ import { PressScale } from '@/lib/motion';
 import type { Page, ProductRow } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 import { Icon } from '@/components/Icon';
-import { KitchenStrip, MenuRow, ProceedBar } from '@/components/CafeMenu';
+import { MenuRow, ProceedBar, saveToTarget, TablesStrip } from '@/components/CafeMenu';
 
 type Colors = ReturnType<typeof useAuth>['colors'];
 const FAV = '__fav';
@@ -35,6 +35,18 @@ export default function Bill() {
   const [cat, setCat] = useState<string | null>(null);
   const [showTicket, setShowTicket] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [boardKey, setBoardKey] = useState(0);
+  const [saving, setSaving] = useState(false);
+  // Cafés: items picked for a table or takeaway token are saved to it (billed later from its card).
+  const proceed = async () => {
+    if (!cart.target) { router.push('/checkout'); return; }
+    setSaving(true);
+    try { setNote(await saveToTarget(cart)); setBoardKey((k) => k + 1); }
+    catch (e) { setNote(e instanceof ApiError ? e.message : String(e)); }
+    finally { setSaving(false); }
+  };
+  const t = cart.target;
+  const proceedLabel = t ? (t.kind === 'table' ? `Add to table ${t.table}` : t.id ? `Add to token #${t.token}` : 'Save takeaway · get token') : cafe ? 'Proceed order' : 'Proceed to pay';
   const { data, error, loading, reload } = useApi<Page<ProductRow> & { favourites?: number[] }>('/mobile/products', { sellable: 1, per_page: 200 });
 
   const favs = useMemo(() => new Set(data?.favourites ?? []), [data]);
@@ -82,7 +94,7 @@ export default function Bill() {
         <FlatList horizontal showsHorizontalScrollIndicator={false} data={chips} keyExtractor={([k]) => k} style={{ flexGrow: 0 }}
           contentContainerStyle={{ gap: 8, paddingRight: 12 }}
           renderItem={({ item: [key, label] }) => <CraneChip label={label} on={!q && chip === key} onPress={() => { setQ(''); setCat(key); }} colors={colors} />} />
-        {cafe ? <KitchenStrip onNote={setNote} /> : null}
+        {cafe ? <TablesStrip onNote={setNote} products={data?.data ?? []} reloadKey={boardKey} /> : null}
         {note ? (
           <Pressable onPress={() => setNote(null)} accessibilityRole="button" accessibilityLabel="Dismiss note"
             style={[st.note, { backgroundColor: colors.accentSoft }]}>
@@ -133,7 +145,7 @@ export default function Bill() {
         <View style={[st.sheetWrap, { paddingBottom: insets.bottom + 62 }]}>
           <View style={[st.sheet, !showTicket ? { padding: 4, borderWidth: 0 } : { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: '0 -2px 14px rgba(27,37,64,0.12)' }]}>
             {showTicket ? <View style={{ maxHeight: Math.max(320, height - insets.top - insets.bottom - 190) }}><Ticket colors={colors} compact /></View> : (
-              <ProceedBar count={count} total={total} updating={cart.previewing} label={cafe ? 'Proceed order' : 'Proceed to pay'} onTicket={() => setShowTicket(true)} onProceed={() => router.push('/checkout')} />
+              <ProceedBar count={count} total={total} updating={cart.previewing || saving} label={proceedLabel} onTicket={() => setShowTicket(true)} onProceed={proceed} />
             )}
             {showTicket ? (
               <Pressable onPress={() => setShowTicket(false)} accessibilityRole="button" accessibilityLabel="Hide ticket" style={{ alignItems: 'center', paddingTop: 6 }}>

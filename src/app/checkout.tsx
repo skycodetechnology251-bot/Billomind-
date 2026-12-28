@@ -93,7 +93,7 @@ export default function Checkout() {
   return (
     <Screen edges={['bottom']}>
       <Glass strong>
-        <T muted>Amount to pay</T>
+        <T muted>{cart.openOrderId ? (cart.table ? `Table ${cart.table} · amount to pay` : 'Takeaway order · amount to pay') : 'Amount to pay'}</T>
         <T size={36} weight="800">{rupees(total)}</T>
         {cart.totals ? <T size={12} muted>Incl. GST {rupees(cart.totals.tax)}{cart.discount ? ` · discount ${rupees(cart.discount)}` : ''}</T> : <T size={12} muted>Working out GST…</T>}
       </Glass>

@@ -8,6 +8,8 @@ import { playAddSound } from './sound';
 
 export type CartLine = { product: ProductRow; quantity: string; note?: string };
 export type CartCustomer = { name: string; phone: string; gstin: string; state: string };
+/** Cafés: where the items on the screen go — a table, or a takeaway token (id = an order already open). */
+export type CartTarget = { kind: 'table' | 'takeaway'; table?: string; id?: number; token?: number };
 
 type CartState = {
   lines: CartLine[];
@@ -15,6 +17,9 @@ type CartState = {
   customer: CartCustomer;
   orderType: string;
   table: string;
+  target: CartTarget | null;
+  /** Billing a table's or token's open order: the checkout closes it. */
+  openOrderId: number | null;
   totals: Totals | null;
   estimate: number;
   previewing: boolean;
@@ -26,6 +31,10 @@ type CartState = {
   setCustomer: (c: Partial<CartCustomer>) => void;
   setOrderType: (t: string) => void;
   setTable: (t: string) => void;
+  setTarget: (t: CartTarget | null) => void;
+  setOpenOrderId: (id: number | null) => void;
+  /** Only the items (after saving them to a table or token). */
+  clearItems: () => void;
   clear: () => void;
   payload: () => Record<string, unknown>;
 };
@@ -39,6 +48,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [customer, setCustomerState] = useState<CartCustomer>(EMPTY);
   const [orderType, setOrderType] = useState('counter');
   const [table, setTable] = useState('');
+  const [target, setTarget] = useState<CartTarget | null>(null);
+  const [openOrderId, setOpenOrderId] = useState<number | null>(null);
   const [totals, setTotals] = useState<Totals | null>(null);
   const [previewing, setPreviewing] = useState(false);
   // One id per bill, so a retried checkout after a dropped connection never makes two bills.
@@ -61,7 +72,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const remove = useCallback((id: number) => setLines((ls) => ls.filter((l) => l.product.id !== id)), []);
   const clear = useCallback(() => {
     setLines([]); setDiscountState(0); setCustomerState(EMPTY); setTable(''); setTotals(null); setClientUuid(Crypto.randomUUID());
+    setTarget(null); setOpenOrderId(null); setOrderType('counter');
   }, []);
+  const clearItems = useCallback(() => { setLines([]); setTotals(null); }, []);
 
   const valid = lines.filter((l) => parseFloat(l.quantity) > 0);
   const payload = useCallback(() => ({
@@ -69,11 +82,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     discount,
     order_type: orderType,
     table_label: table || undefined,
+    open_order_id: openOrderId ?? undefined,
     customer_name: customer.name || undefined,
     customer_phone: customer.phone.replace(/\D/g, '') || undefined,
     customer_gstin: customer.gstin.trim().toUpperCase() || undefined,
     customer_state: customer.state || undefined,
-  }), [valid, discount, orderType, table, customer]);
+  }), [valid, discount, orderType, table, customer, openOrderId]);
 
   // Exact GST and totals from the server (same code that saves the bill), shortly after each change.
   useEffect(() => {
@@ -97,11 +111,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const shownTotals = valid.length ? totals : null;
 
   const value = useMemo<CartState>(() => ({
-    lines, discount, customer, orderType, table, totals: shownTotals, estimate, previewing, clientUuid,
-    add, setQty, remove, clear, payload, setOrderType, setTable,
+    lines, discount, customer, orderType, table, target, openOrderId, totals: shownTotals, estimate, previewing, clientUuid,
+    add, setQty, remove, clear, clearItems, payload, setOrderType, setTable, setTarget, setOpenOrderId,
     setDiscount: (p) => setDiscountState(Math.max(0, p)),
     setCustomer: (c) => setCustomerState((x) => ({ ...x, ...c })),
-  }), [lines, discount, customer, orderType, table, shownTotals, estimate, previewing, clientUuid, add, setQty, remove, clear, payload]);
+  }), [lines, discount, customer, orderType, table, target, openOrderId, shownTotals, estimate, previewing, clientUuid, add, setQty, remove, clear, clearItems, payload]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

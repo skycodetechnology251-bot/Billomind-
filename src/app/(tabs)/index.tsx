@@ -55,6 +55,7 @@ function ShopHome() {
     { key: 'add', label: 'Add item', icon: 'add-circle-outline', tint: '#7c3aed', to: '/product/edit', need: 'products.manage' },
     { key: 'orders', label: 'Orders', icon: 'bag-handle-outline', tint: '#db2777', to: '/(tabs)/orders', show: online },
     { key: 'renewals', label: 'Renewals', icon: 'refresh-circle-outline', tint: '#db2777', to: '/renewals', show: services },
+    { key: 'leads', label: 'Leads', icon: 'call', tint: '#d97706', to: '/leads', show: !!boot?.features.hardware, need: 'customers.manage' },
     { key: 'reports', label: 'Reports', icon: 'stats-chart-outline', tint: '#d97706', to: '/reports', show: !!boot?.user.is_owner },
     { key: 'customers', label: 'Customers', icon: 'people-outline', tint: '#0891b2', to: '/customers', need: 'sales.view' },
     { key: 'bills', label: 'Bills', icon: 'document-text-outline', tint: '#16a34a', to: '/(tabs)/sales', need: 'sales.view' },
@@ -338,6 +339,8 @@ function Attention({ data }: { data: Dashboard }) {
   if (data.online_orders_new > 0) cards.push({ key: 'o', icon: 'bag-handle', tint: '#FF5A36', title: `${data.online_orders_new} new ${data.online_orders_new === 1 ? 'order' : 'orders'}`, text: 'CrazyShoppe · pack and ship', to: '/(tabs)/orders' });
   if (data.price_ideas > 0) cards.push({ key: 'p', icon: 'sparkles', tint: '#CF2C44', title: `${data.price_ideas} price ${data.price_ideas === 1 ? 'idea' : 'ideas'}`, text: 'Another seller changed a price', to: '/price-ideas' });
   if (data.services && data.services.renewals_30d > 0) cards.push({ key: 'r', icon: 'refresh-circle', tint: '#CF2C44', title: `${data.services.renewals_30d} renewals soon`, text: 'Due in the next 30 days', to: '/renewals' });
+  if (data.leads && data.leads.due > 0) cards.push({ key: 'leads', icon: 'call', tint: '#B45309', title: `Call back ${data.leads.due} ${data.leads.due === 1 ? 'lead' : 'leads'}`,
+    text: data.leads.items.map((l) => l.name).join(', ') || 'Today or late', to: '/leads' });
   if (data.reminders && data.reminders.due > 0) cards.push({ key: 'rem', icon: 'alarm', tint: '#BA1A1A', title: `${data.reminders.due} ${data.reminders.due === 1 ? 'reminder' : 'reminders'} due`, text: data.reminders.items[0]?.title ?? 'Today or late', to: '/reminders' });
   if (data.dues && data.dues.owed > 0) cards.push({ key: 'due', icon: 'hourglass', tint: data.dues.overdue > 0 ? '#BA1A1A' : '#FF5A36', title: `Owed ${rupees(data.dues.owed, { decimals: false })}`,
     text: data.dues.overdue > 0 ? `${rupees(data.dues.overdue, { decimals: false })} overdue · ${data.dues.overdue_customers} late` : `${data.dues.customers} ${data.dues.customers === 1 ? 'customer' : 'customers'} · pay later`, to: '/dues' });

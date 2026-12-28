@@ -21,16 +21,16 @@ const blank = (tax = 18): Line => ({ description: '', quantity: '1', rate: '', t
 
 /** A new quotation, proforma or invoice: customer, items with GST, due date. An invoice can be issued straight away. */
 export default function NewDocument() {
-  const params = useLocalSearchParams<{ kind?: DocKind }>();
+  const params = useLocalSearchParams<{ kind?: DocKind; name?: string; phone?: string; item?: string }>();
   const { colors } = useAuth();
   const insets = useSafeAreaInsets();
   const { data: opts, error, reload } = useApi<Options>('/mobile/documents/options');
   const [kind, setKind] = useState<DocKind>(params.kind && ['invoice', 'quotation', 'proforma'].includes(params.kind) ? params.kind : 'invoice');
   const [clientId, setClientId] = useState<number | null>(null);
-  const [newClient, setNewClient] = useState({ name: '', phone: '', email: '', gstin: '' });
+  const [newClient, setNewClient] = useState({ name: params.name ?? '', phone: params.phone ?? '', email: '', gstin: '' });
   const [findClient, setFindClient] = useState('');
   const [adding, setAdding] = useState(false);
-  const [lines, setLines] = useState<Line[]>([blank()]);
+  const [lines, setLines] = useState<Line[]>(() => [{ ...blank(), description: params.item ?? '' }]);
   const [findItem, setFindItem] = useState<number | null>(null);
   const [itemQ, setItemQ] = useState('');
   const [days, setDays] = useState<number | null>(null);

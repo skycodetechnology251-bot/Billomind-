@@ -16,7 +16,7 @@ export type Bootstrap = {
   user: { id: number; name: string; email: string; is_owner?: boolean; permissions: Permission[] };
   business: { id: number; name: string; legal_name: string | null; gstin: string | null; state_code: string; phone: string | null; email: string | null;
     address: string | null; logo: string | null; types: string[]; theme: Theme };
-  features: { cafe: boolean; garments: boolean; it_services: boolean; online_store: boolean; personal?: boolean };
+  features: { cafe: boolean; garments: boolean; it_services: boolean; online_store: boolean; personal?: boolean; hardware?: boolean };
   invoice: { template: string; footer: string | null; terms: string | null; upi_id: string | null; show_savings: boolean };
   branches: { id: number; name: string }[];
   categories: { id: number; name: string }[];
@@ -125,6 +125,8 @@ export type Dashboard = {
   services?: { outstanding: number; overdue: number; renewals_30d: number };
   /** Owner only, servers 1.16+: this month against last month, profit and the monthly target. */
   goal?: SalesGoal;
+  /** Hardware shops: leads to call back today or late. */
+  leads?: { due: number; active: number; items: { id: number; name: string; need: string | null }[] };
 };
 
 export type SalesGoal = {
@@ -132,9 +134,11 @@ export type SalesGoal = {
   forecast: number; days_left: number; per_day_needed: number;
 };
 
-export type KitchenOrder = {
-  id: number; number: string; token: number | null; table: string | null; type: string; customer: string | null; by: string | null;
-  items: number; status: 'cooking' | 'ready'; label: string; minutes: number; total: number;
+export type OpenOrderLine = { product_id: number; name: string; price: number; quantity: string; note?: string };
+/** Cafés: a table's running order or a takeaway token, billed at the end. */
+export type OpenOrder = {
+  id: number; kind: 'table' | 'takeaway'; table: string | null; token: number; customer: string | null; phone: string | null; status: string;
+  lines: OpenOrderLine[]; items: number; total: number; minutes: number; since: string | null;
 };
 
 export type Report = {

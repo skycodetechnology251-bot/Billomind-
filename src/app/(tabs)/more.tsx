@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 
+import { TablesCountSheet } from '@/components/CafeMenu';
 import { CrazyShoppeDisconnect } from '@/components/CrazyShoppeLink';
 import { Button, Chip, Glass, Row, Screen, Section, T, Toggle, TopBar } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -14,6 +15,7 @@ const APPEARANCES: [Appearance, string][] = [['light', 'Light'], ['dark', 'Dark'
 export default function More() {
   const { boot, can, signOut } = useAuth();
   const f = boot?.features;
+  const [tablesOpen, setTablesOpen] = useState(false);
   const types = boot?.business.types ?? [];
   const owner = !!boot?.user.is_owner;
   // As on the website: an IT business only works with invoices; a café or restaurant (and no shop) has a menu.
@@ -48,6 +50,7 @@ export default function More() {
           {invoicing && can('sales.view') ? <Row icon="document-text-outline" title="Invoices" subtitle="GST invoices for clients" onPress={() => router.push({ pathname: '/documents', params: { kind: 'invoice' } })} /> : null}
           {!invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations and invoices" subtitle="Quotes and GST invoices for bigger orders" onPress={() => router.push('/documents')} /> : null}
           {f?.online_store && can('sales.view') ? <Row icon="bag-handle-outline" title="Online orders" subtitle="Pack, ship and track website orders" onPress={() => router.push('/online')} /> : null}
+          {f?.hardware && can('customers.manage') ? <Row icon="call" title="Leads and follow-ups" subtitle="Calls and enquiries · who to call back" onPress={() => router.push('/leads')} /> : null}
           {can('sales.view') ? <Row icon="people-outline" title={invoicing ? 'Clients and customers' : 'Customers'} subtitle={invoicing ? 'Service clients and shoppers, with dues' : 'Who buys from you, points and notes'} onPress={() => router.push('/customers')} /> : null}
           {can('sales.view') ? <Row icon="hourglass" title="Customer dues" subtitle="Pay-later bills · take payment, remind on WhatsApp" onPress={() => router.push('/dues')} /> : null}
           {invoicing && can('sales.view') ? <Row icon="refresh-circle-outline" title="Domains and hosting" subtitle="Renewals due soon" onPress={() => router.push('/renewals')} /> : null}
@@ -88,6 +91,7 @@ export default function More() {
             {can('settings.manage') ? <Row icon="business-outline" title="Bank accounts" subtitle="Bank and UPI printed on bills" onPress={() => go('/settings/banks', 'Bank accounts')} /> : null}
             {can('settings.manage') && !it ? <Row icon="storefront-outline" title="Online store" subtitle="Your CrazyShoppe store" onPress={() => go('/settings/online-store', 'Online store')} /> : null}
             {owner && f?.online_store ? <CrazyShoppeDisconnect /> : null}
+            {owner && f?.cafe ? <Row icon="table" title="Tables" subtitle="How many tables show on the bill screen" onPress={() => setTablesOpen(true)} /> : null}
             {owner ? <Row icon="people-circle-outline" title="Staff and roles" subtitle="Add staff, choose what each role can do" onPress={() => router.push('/team')} /> : null}
             {owner ? <Row icon="card-outline" title="Business card" subtitle="Share your digital visiting card" onPress={() => router.push('/card')} /> : null}
             {owner ? <Row icon="calendar" title="Attendance and payroll" subtitle="Mark attendance, pay salaries" onPress={() => router.push('/payroll')} /> : null}
@@ -128,6 +132,7 @@ export default function More() {
         </Glass>
       </Section>
       <View style={{ height: 70 }} />
+      <TablesCountSheet open={tablesOpen} onClose={() => setTablesOpen(false)} />
     </Screen>
   );
 }
