@@ -331,7 +331,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
 }
 
 /** A soft colour wash for each stat tile, picked from its label so the same tile keeps its colour. */
-const TINTS = ['#FF3654', '#257de0', '#00b894', '#f2a600', '#6a4ce2', '#f47230'];
+const TINTS = ['#FA384A', '#257de0', '#00b894', '#f2a600', '#6a4ce2', '#f47230'];
 function statTint(label: string, dark: boolean): [string, string] {
   let h = 0;
   for (const ch of label) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

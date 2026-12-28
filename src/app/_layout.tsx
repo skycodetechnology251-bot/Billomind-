@@ -113,6 +113,9 @@ function Navigator() {
           <Stack.Screen name="godowns" options={{ title: 'Godowns' }} />
           <Stack.Screen name="payroll" options={{ title: 'Attendance and payroll' }} />
           <Stack.Screen name="card" options={{ title: 'Business card' }} />
+          <Stack.Screen name="documents/index" options={{ title: 'Invoices and quotations' }} />
+          <Stack.Screen name="documents/[id]" options={{ title: 'Invoice' }} />
+          <Stack.Screen name="documents/new" options={{ title: 'New invoice' }} />
           <Stack.Screen name="family" options={{ title: 'Family' }} />
           <Stack.Screen name="grocery/index" options={{ title: 'Grocery lists' }} />
           <Stack.Screen name="grocery/[id]" options={{ title: 'Grocery list' }} />

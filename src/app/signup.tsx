@@ -116,7 +116,7 @@ export default function SignUp() {
       <Backdrop />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}>
-          <View style={{ backgroundColor: '#FF3654', paddingTop: insets.top + 24, paddingBottom: 64, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
+          <View style={{ backgroundColor: '#FA384A', paddingTop: insets.top + 24, paddingBottom: 64, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <LogoMark size={56} on="coral" />
               <View style={{ flex: 1 }}>

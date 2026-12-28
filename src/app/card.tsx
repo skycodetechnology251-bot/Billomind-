@@ -31,7 +31,7 @@ function CardFace({ card, colours, light }: { card: CardData; colours: Design['c
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
           {card.logo ? <Image source={{ uri: card.logo }} style={{ width: 40, height: 40, borderRadius: 11, backgroundColor: '#FFFFFF' }} resizeMode="contain" />
-            : <View style={{ width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: light ? '#FF3654' : 'rgba(255,255,255,0.18)', borderWidth: light ? 0 : 1, borderColor: 'rgba(255,255,255,0.35)' }}>
+            : <View style={{ width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: light ? '#FA384A' : 'rgba(255,255,255,0.18)', borderWidth: light ? 0 : 1, borderColor: 'rgba(255,255,255,0.35)' }}>
                 <T weight="800" color={light ? '#FFFFFF' : ink}>{card.initials}</T>
               </View>}
           <View style={{ flex: 1, minWidth: 0 }}>

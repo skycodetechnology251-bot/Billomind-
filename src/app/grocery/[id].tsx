@@ -18,7 +18,7 @@ type Data = { group: { id: number; title: string; members: { id: number; name: s
 type Lists = { saved: { id: number; name: string; icon: string | null; image: string | null }[]; basics: { category: string; items: { name: string; icon: string }[] }[] };
 
 const ICONS = ['🥛', '🍚', '🌾', '🥚', '🍞', '🧈', '🧀', '🍅', '🥔', '🧅', '🥕', '🥬', '🍌', '🍎', '🍋', '🫘', '🌶️', '🧂', '🍬', '☕', '🍵', '🧴', '🧼', '🧻', '🛢️', '🐟', '🍗', '🥜'];
-const GREEN = '#1E8E3E';
+const GREEN = '#0D7A5F';
 const RED = '#C62828';
 const AVATAR = ['#257de0', '#00b894', '#f47230', '#6a4ce2'];
 

@@ -43,15 +43,15 @@ export default function More() {
       {/* The same sections as the website's menu for this kind of business; pages only on the website open there, signed in. */}
       <Section title={it ? 'Invoicing' : 'Selling'}>
         <Glass padded={false} style={{ paddingHorizontal: 14 }}>
-          {invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations" subtitle="Send quotes, follow up, turn into invoices" onPress={() => go('/documents?kind=quotation', 'Quotations')} /> : null}
-          {invoicing && can('sales.view') ? <Row icon="receipt-outline" title="Proforma invoices" subtitle="Advance bills before the work starts" onPress={() => go('/documents?kind=proforma', 'Proforma invoices')} /> : null}
-          {invoicing && can('sales.view') ? <Row icon="document-text-outline" title="Invoices" subtitle="GST invoices for clients" onPress={() => go('/documents?kind=invoice', 'Invoices')} /> : null}
-          {!invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations and invoices" subtitle="Quotes and GST invoices for bigger orders" onPress={() => go('/documents?kind=invoice', 'Quotations and invoices')} /> : null}
+          {invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations" subtitle="Send quotes, follow up, turn into invoices" onPress={() => router.push({ pathname: '/documents', params: { kind: 'quotation' } })} /> : null}
+          {invoicing && can('sales.view') ? <Row icon="receipt-outline" title="Proforma invoices" subtitle="Advance bills before the work starts" onPress={() => router.push({ pathname: '/documents', params: { kind: 'proforma' } })} /> : null}
+          {invoicing && can('sales.view') ? <Row icon="document-text-outline" title="Invoices" subtitle="GST invoices for clients" onPress={() => router.push({ pathname: '/documents', params: { kind: 'invoice' } })} /> : null}
+          {!invoicing && can('sales.view') ? <Row icon="request-quote" title="Quotations and invoices" subtitle="Quotes and GST invoices for bigger orders" onPress={() => router.push('/documents')} /> : null}
           {f?.online_store && can('sales.view') ? <Row icon="bag-handle-outline" title="Online orders" subtitle="Pack, ship and track website orders" onPress={() => router.push('/online')} /> : null}
           {can('sales.view') ? <Row icon="people-outline" title={invoicing ? 'Clients and customers' : 'Customers'} subtitle={invoicing ? 'Service clients and shoppers, with dues' : 'Who buys from you, points and notes'} onPress={() => router.push('/customers')} /> : null}
           {can('sales.view') ? <Row icon="hourglass" title="Customer dues" subtitle="Pay-later bills · take payment, remind on WhatsApp" onPress={() => router.push('/dues')} /> : null}
           {invoicing && can('sales.view') ? <Row icon="refresh-circle-outline" title="Domains and hosting" subtitle="Renewals due soon" onPress={() => router.push('/renewals')} /> : null}
-          {invoicing && owner ? <Row icon="wallet" title="Receivables" subtitle="Invoices still to collect" onPress={() => go('/receivables', 'Receivables')} /> : null}
+          {invoicing && owner ? <Row icon="wallet" title="Receivables" subtitle="Invoices still to collect" onPress={() => router.push({ pathname: '/documents', params: { kind: 'invoice' } })} /> : null}
           {can('sales.refund') ? <Row icon="trash-outline" title="Recycle bin" subtitle="Bring back cancelled bills and deleted drafts" onPress={() => router.push('/bin')} /> : null}
         </Glass>
       </Section>

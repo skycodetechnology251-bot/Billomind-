@@ -52,7 +52,7 @@ export default function Login() {
       <Backdrop />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}>
-          <View style={{ backgroundColor: '#FF3654', paddingTop: insets.top + 56, paddingBottom: 88, alignItems: 'center', borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
+          <View style={{ backgroundColor: '#FA384A', paddingTop: insets.top + 56, paddingBottom: 88, alignItems: 'center', borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
             <View style={{ borderRadius: 30, boxShadow: '0 10px 28px rgba(120,0,20,0.28)' }}>
               <LogoMark size={104} on="coral" />
             </View>

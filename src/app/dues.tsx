@@ -16,9 +16,9 @@ type Dues = { summary: DuesSummary; customers: DueCustomer[]; auto_whatsapp: boo
 type Bill = DueCustomer['sales'][number];
 type Filter = 'all' | 'late' | 'soon';
 
-const RED = '#D93025';
+const RED = '#BA1A1A';
 const AMBER = '#E8710A';
-const GREEN = '#1E8E3E';
+const GREEN = '#0D7A5F';
 const DAY = 86_400_000;
 
 /** How urgent a customer's dues are: late, due within a week, or later. */
@@ -87,7 +87,7 @@ export default function DuesScreen() {
       {data ? (
         <>
           {/* What customers owe, and how much of it is late. */}
-          <LinearGradient colors={['#FF3654', '#FF7A3D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+          <LinearGradient colors={['#FA384A', '#FF5A36']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={{ borderRadius: 24, padding: 18, marginBottom: 14, boxShadow: '0 10px 26px rgba(255,54,84,0.28)' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>

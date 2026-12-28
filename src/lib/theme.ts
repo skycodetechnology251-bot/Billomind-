@@ -5,14 +5,15 @@ import { storage } from './storage';
 import type { Theme } from './types';
 
 /**
- * BilloMind's look: a coral #FF3654 header and orange #FF553A main buttons, both with white text; deeper coral
- * #CF2C44 links and chips; peach #FFD8AD / #FDBD99 highlights on a near-white page; blue #2258B5 only at night.
+ * BilloMind's look (the BrewBill colours): brand coral #FA384A header and coral-crimson #B80E2C main buttons, both with
+ * white text; terracotta-rose #A13D41 links and chips; white cards with soft rose outlines on a blush-ivory #FFF8F7
+ * page; espresso #271717 text; teal #0D7A5F for paid and synced. At night: espresso #1E0F0F with rose #FFB3B2.
  * The colours come from the admin's choice for the shop's type of business (Admin → Colours on the website).
  */
 export const DEFAULT_THEME: Theme = {
-  key: 'coral', c50: '#FFF4EA', c100: '#FFD8AD', c500: '#E0485D', c600: '#CF2C44', c700: '#A8203A', accent: '#FF553A',
-  accent_text: '#CF2C44', accent_soft: '#FFF0E3', dark_bg: '#0A1630', dark_surface: '#122247', dark_line: '#2258B5', dark_text: '#FDBD99',
-  header: '#FF3654', on_header: '#FFFFFF', cta: '#FF553A', on_cta: '#FFFFFF', bg: '#FFFAF5', deal: '#FDBD99',
+  key: 'coral', c50: '#FFF0EF', c100: '#FFDAD9', c500: '#DC2F41', c600: '#A13D41', c700: '#751C23', accent: '#B80E2C',
+  accent_text: '#B80E2C', accent_soft: '#FFF0EF', dark_bg: '#1E0F0F', dark_surface: '#2C1B1B', dark_line: '#5B403F', dark_text: '#FFB3B2',
+  header: '#FA384A', on_header: '#FFFFFF', cta: '#B80E2C', on_cta: '#FFFFFF', bg: '#FFF8F7', deal: '#FFE0B2',
 };
 
 export type Palette = ReturnType<typeof palette>;
@@ -24,7 +25,7 @@ export function palette(theme: Theme, dark: boolean) {
   // Older websites (before 1.14.3) send no header or button colours: work them out.
   const header = theme.header ?? theme.c600;
   const cta = theme.cta ?? theme.accent ?? theme.c500;
-  const deal = theme.deal ?? '#FDBD99';
+  const deal = theme.deal ?? '#FFE0B2';
   return {
     dark,
     /** Deeper coral: secondary buttons, chosen chips and links, with white text. */
@@ -40,47 +41,49 @@ export function palette(theme: Theme, dark: boolean) {
     onCta: theme.on_cta ?? onColour(cta),
     /** Deal badges: peach with dark text. */
     deal,
-    onDeal: '#10223B',
+    onDeal: '#78350F',
     /** Quiet neutrals: soft fills, placeholders and switch tracks. */
-    neutralSoft: dark ? 'rgba(255,255,255,0.08)' : '#FBF0E6',
-    placeholder: dark ? '#A39A93' : '#8A8F9E',
-    track: dark ? '#2C4466' : '#E6D3C6',
+    neutralSoft: dark ? 'rgba(255,255,255,0.08)' : '#FFF0EF',
+    placeholder: dark ? '#AB8887' : '#8F6F6E',
+    track: dark ? '#5B403F' : '#F9DCDA',
     /** Kept for older code: the main-button colour. */
     accent: cta,
     /** The header colour as text on white (made dark enough to read). */
-    accentText: dark ? nightText : (theme.accent_text ?? '#CF2C44'),
-    accentSoft: dark ? hexA(deal, 0.16) : (theme.accent_soft ?? '#FFF0E3'),
+    accentText: dark ? nightText : (theme.accent_text ?? '#B80E2C'),
+    accentSoft: dark ? hexA(deal, 0.16) : (theme.accent_soft ?? '#FFF0EF'),
     /** The header: coral with white text (night: a deep blue surface with a line of the header colour). */
     appBar: dark ? surface : header,
-    onAppBar: dark ? '#FFF1E6' : (theme.on_header ?? onColour(header)),
+    onAppBar: dark ? '#F9DCDA' : (theme.on_header ?? onColour(header)),
     appBarLine: header,
-    bg: dark ? night : (theme.bg ?? '#FFFAF5'),
+    bg: dark ? night : (theme.bg ?? '#FFF8F7'),
     surface: dark ? surface : '#FFFFFF',
-    text: dark ? '#FFF1E6' : '#1B2540',
-    muted: dark ? '#C9B8AE' : '#4E5874',
-    border: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.12)') : '#F1DDCD',
-    line: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.08)') : '#F6E4D5',
+    text: dark ? '#F9DCDA' : '#271717',
+    muted: dark ? '#E4BDBC' : '#5B403F',
+    border: dark ? (theme.dark_line ?? '#5B403F') : '#E4BDBC',
+    line: dark ? 'rgba(249,220,218,0.10)' : '#FFE1E0',
     // Glass: see-through panels over the colourful background (blurred where the phone can).
-    glass: dark ? 'rgba(18,34,71,0.62)' : 'rgba(255,255,255,0.64)',
-    glassStrong: dark ? 'rgba(18,34,71,0.82)' : 'rgba(255,255,255,0.82)',
-    glassEdge: dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.85)',
-    input: dark ? 'rgba(0,0,0,0.28)' : '#FFFFFF',
+    // Cards: near-white paper with a soft rose outline (BrewBill: white on blush-ivory, low-contrast outline).
+    glass: dark ? 'rgba(44,27,27,0.84)' : 'rgba(255,255,255,0.86)',
+    glassStrong: dark ? '#2C1B1B' : '#FFFFFF',
+    glassEdge: dark ? '#5B403F' : '#F4D3D2',
+    input: dark ? '#271717' : '#FFFFFF',
     danger: dark ? '#FFB4AB' : '#BA1A1A',
-    good: dark ? '#8FD694' : '#388E3C',
-    warn: dark ? '#FDBD99' : '#A33A00',
+    good: dark ? '#72D7CE' : '#0D7A5F',
+    warn: dark ? '#FBBF77' : '#B45309',
     // The page: a soft colourful wash (coral, peach, sky) with three glowing blobs behind the glass.
-    gradient: dark ? ['#0A1630', '#101D3F', '#1A1238'] as const : ['#FFE4E9', '#FFF3E6', '#E6F0FF'] as const,
-    blobs: dark ? ['rgba(255,54,84,0.30)', 'rgba(34,88,181,0.45)', 'rgba(0,184,148,0.22)'] : ['rgba(255,54,84,0.30)', 'rgba(37,125,224,0.24)', 'rgba(0,184,148,0.22)'],
+    // The page: warm blush-ivory tones with soft coral, tangerine and cream glows.
+    gradient: dark ? ['#1E0F0F', '#271717', '#2C1B1B'] as const : ['#FFF8F7', '#FFF0EF', '#FFE9E8'] as const,
+    blobs: dark ? ['rgba(255,82,93,0.20)', 'rgba(255,90,54,0.14)', 'rgba(114,215,206,0.10)'] : ['rgba(250,56,74,0.16)', 'rgba(255,90,54,0.12)', 'rgba(255,224,178,0.45)'],
     // Top bars and hero cards.
-    barGradient: (dark ? ['#1A2A57', '#122247'] : ['#FF3654', '#FF553A']) as readonly [string, string],
+    barGradient: (dark ? ['#372625', '#271717'] : ['#FA384A', '#FF5A36']) as readonly [string, string],
     // Cards: rounded glass with a soft coloured shadow.
-    radius: 18,
+    radius: 16,
     // Two soft layers: a close one for the edge and a wide one for depth.
-    shadow: dark ? '0 1px 2px rgba(0,0,0,0.4), 0 10px 28px rgba(0,0,0,0.38)' : '0 1px 3px rgba(27,37,64,0.06), 0 12px 30px rgba(207,44,68,0.12)',
+    shadow: dark ? '0 1px 2px rgba(0,0,0,0.4), 0 10px 26px rgba(0,0,0,0.36)' : '0 1px 2px rgba(39,23,23,0.05), 0 8px 24px rgba(184,14,44,0.09)',
     shadowSmall: dark ? '0 1px 4px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.06)',
     // The menu bar: white, the chosen tab on light peach.
-    bar: dark ? 'rgba(18,34,71,0.72)' : 'rgba(255,255,255,0.72)',
-    barLine: dark ? (theme.dark_line ?? 'rgba(255,255,255,0.1)') : '#F1DDCD',
+    bar: dark ? 'rgba(39,23,23,0.92)' : 'rgba(255,255,255,0.94)',
+    barLine: dark ? (theme.dark_line ?? '#5B403F') : '#F4D3D2',
     barPill: dark ? hexA(nightText, 0.16) : theme.c100,
   };
 }

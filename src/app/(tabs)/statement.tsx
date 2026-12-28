@@ -35,7 +35,7 @@ export default function StatementScreen() {
     const rows = [...data.lines].reverse().map((l) => `<tr><td>${esc(l.date.split('-').reverse().join('/'))}</td><td>${esc(l.category)}${l.note ? `<br><small>${esc(l.note)}</small>` : ''}</td>
       <td class="r">${l.kind === 'income' ? rupees(l.amount) : ''}</td><td class="r">${l.kind === 'expense' ? rupees(l.amount) : ''}</td><td class="r">${rupees(l.balance)}</td></tr>`).join('');
     const html = `<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:24px;color:#1B2540}h1{color:#CF2C44;margin:0}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}
-      th{background:#FF3654;color:#fff;text-align:left;padding:6px}td{padding:6px;border-bottom:1px solid #F1DDCD}.r{text-align:right}small{color:#666}.sum{display:flex;gap:24px;margin-top:10px}</style></head><body>
+      th{background:#FA384A;color:#fff;text-align:left;padding:6px}td{padding:6px;border-bottom:1px solid #F1DDCD}.r{text-align:right}small{color:#666}.sum{display:flex;gap:24px;margin-top:10px}</style></head><body>
       <h1>Statement · ${esc(data.label)}</h1><p>${esc(boot?.user.name ?? '')}</p>
       <div class="sum"><div>Opening<br><b>${rupees(data.opening)}</b></div><div>Money in<br><b>${rupees(data.income)}</b></div><div>Money out<br><b>${rupees(data.spent)}</b></div><div>Closing<br><b>${rupees(data.closing)}</b></div></div>
       <table><tr><th>Date</th><th>Details</th><th class="r">In</th><th class="r">Out</th><th class="r">Balance</th></tr>${rows}</table><p><small>Made with BilloMind</small></p></body></html>`;

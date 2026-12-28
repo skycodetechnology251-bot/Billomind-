@@ -66,6 +66,7 @@ remove
 request_quote
 search
 sell
+send
 settings
 share
 shopping_bag
