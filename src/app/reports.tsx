@@ -1,6 +1,8 @@
+import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
+import { CoachCard } from '@/components/AiCoach';
 import { AreaTrend, shortRupees } from '@/components/goals';
 import { TargetCard } from '@/components/MonthGoal';
 import { Pie, slices } from '@/components/personal/Pie';
@@ -16,6 +18,7 @@ const RANGES = { today: 'Today', yesterday: 'Yesterday', '7d': '7 days', '30d': 
 /** Reports: a Sale / Product switch. Sale has the trend, the figures and the month's target; Product has categories and best sellers. */
 export default function Reports() {
   const { colors } = useAuth();
+  const { coach } = useLocalSearchParams<{ coach?: string }>();
   const [tab, setTab] = useState<'sale' | 'product'>('sale');
   const [range, setRange] = useState<keyof typeof RANGES>('month');
   const [cat, setCat] = useState<string | null>(null);
@@ -40,6 +43,7 @@ export default function Reports() {
       </View>
       {error && !r ? <ErrorNote message={error} onRetry={reload} /> : null}
       {!r && !error ? <Loading /> : null}
+      {tab === 'sale' ? <CoachCard kind="sales" body={{ range }} auto={coach === '1'} title="AI sales coach" intro="How this period went, and steps to sell more" /> : null}
       {r && tab === 'sale' ? (
         <>
           <Glass>

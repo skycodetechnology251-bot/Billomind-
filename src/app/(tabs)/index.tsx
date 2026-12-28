@@ -109,6 +109,18 @@ function ShopHome() {
           </Glass>
 
           {data.goal ? <MonthGoal goal={data.goal} bills={data.month?.bills ?? 0} onChanged={reload} /> : null}
+          {data.goal ? (
+            <PressScale onPress={() => router.push({ pathname: '/reports', params: { coach: '1' } })} accessibilityRole="button" accessibilityLabel="AI sales coach: how to sell more" scaleTo={0.98} style={{ marginBottom: 12 }}>
+              <LinearGradient colors={colors.barGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: colors.shadow }}>
+                <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}><Icon name="sparkles" size={22} color="#fff" /></View>
+                <View style={{ flex: 1 }}>
+                  <T weight="800" color="#fff">AI sales coach</T>
+                  <T size={12} color="#fff" style={{ opacity: 0.9 }}>Reads this month{"'"}s sales and tells you how to sell more</T>
+                </View>
+                <Icon name="chevron-forward" size={22} color="#fff" />
+              </LinearGradient>
+            </PressScale>
+          ) : null}
           <CrazyShoppeLink />
           <Attention data={data} />
 

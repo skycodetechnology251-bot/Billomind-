@@ -11,7 +11,7 @@ import { rupees, shortDate } from '@/lib/money';
 import { useApi } from '@/lib/useApi';
 
 type Limits = { branches: number | null; users: number | null; products: number | null; invoices_per_month: number | null };
-type PlanRow = { code: string; name: string; monthly: number; yearly: number; limits: Limits; pay_monthly: boolean; pay_yearly: boolean; current: boolean };
+type PlanRow = { code: string; name: string; monthly: number; yearly: number; limits: Limits; ai_reports?: number | null; pay_monthly: boolean; pay_yearly: boolean; current: boolean };
 type Billing = {
   current: { plan: string | null; plan_code?: string; status: string; cycle?: string; days_left?: number | null; has_access: boolean; ends_at?: string | null; autopay?: boolean };
   due: { label: string; state: string; amount: number; due_on: string | null; plan: string | null } | null;
@@ -253,6 +253,12 @@ export default function BillingScreen() {
                   <T size={13} muted style={{ marginTop: 4 }}>
                     {[lim(p.limits.branches, 'branch(es)'), lim(p.limits.users, 'users'), lim(p.limits.products, 'products'), lim(p.limits.invoices_per_month, 'bills a month')].join(' · ')}
                   </T>
+                  {p.ai_reports !== 0 && p.ai_reports !== undefined ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}>
+                      <Icon name="sparkles" size={15} color={colors.brandText} />
+                      <T size={13} weight="700" color={colors.brandText}>AI sales coach · {p.ai_reports === null ? 'unlimited reports' : `${p.ai_reports} reports a month`}</T>
+                    </View>
+                  ) : null}
                 </View>
                 {p.current ? <Badge label="Current" tone="brand" /> : null}
               </View>

@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { CoachCard } from '@/components/AiCoach';
 import { MoneySheet } from '@/components/personal/MoneySheet';
 import { SavingsCard, SubscriptionStack, type SavingsGoal, type Subscriptions } from '@/components/personal/Goals';
 import { Pie, slices } from '@/components/personal/Pie';
@@ -102,21 +103,7 @@ export function PersonalHome() {
             </Glass>
           </Section>
           {data?.subscriptions ? <SubscriptionStack subs={data.subscriptions} /> : null}
-          <Section title="Your month in words">
-            <Glass>
-              {data?.explain ? (
-                <>
-                  <T size={15} style={{ lineHeight: 23 }}>{data.explain.text}</T>
-                  <T size={11} muted style={{ marginTop: 8 }}>{data.explain.source === 'ai' ? '✨ Explained by AI from your totals' : data.explain.source === 'rules' ? 'Worked out by BilloMind from your totals' : ''}</T>
-                </>
-              ) : (
-                <>
-                  <T size={14} muted style={{ marginBottom: 10 }}>Get a short explanation of where your money came from and went, and how to save.</T>
-                  <Button title="Explain my month" icon="sparkles-outline" onPress={() => setExplain(true)} />
-                </>
-              )}
-            </Glass>
-          </Section>
+          <CoachCard kind="money" body={{ month }} title="AI money coach" intro="Where your money went, a budget, and steps to save" />
           <Section title="Latest">
             <Glass padded={false} style={{ paddingHorizontal: 14 }}>
               {(st.data?.lines ?? []).slice(0, 5).map((l) => (
