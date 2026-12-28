@@ -86,8 +86,6 @@ export default function More() {
             {can('settings.manage') ? <Row icon="settings-outline" title="Business settings" subtitle="Name, GSTIN, address, logo, branches" onPress={() => go('/settings', 'Business settings')} /> : null}
             {can('settings.manage') ? <Row icon="color-palette-outline" title="Invoice design" subtitle="Look, colour, footer and terms on bills" onPress={() => go('/settings/invoice', 'Invoice design')} /> : null}
             {can('settings.manage') ? <Row icon="business-outline" title="Bank accounts" subtitle="Bank and UPI printed on bills" onPress={() => go('/settings/banks', 'Bank accounts')} /> : null}
-            {can('settings.manage') ? <Row icon="card-outline" title="Online payments" subtitle="Razorpay links for your customers" onPress={() => go('/settings/payments', 'Online payments')} /> : null}
-            {can('settings.manage') ? <Row icon="logo-whatsapp" title="WhatsApp" subtitle="Send bills and reminders automatically" onPress={() => go('/settings/whatsapp', 'WhatsApp')} /> : null}
             {can('settings.manage') && !it ? <Row icon="storefront-outline" title="Online store" subtitle="Your CrazyShoppe store" onPress={() => go('/settings/online-store', 'Online store')} /> : null}
             {owner && f?.online_store ? <CrazyShoppeDisconnect /> : null}
             {owner ? <Row icon="people-circle-outline" title="Staff and roles" subtitle="Add staff, choose what each role can do" onPress={() => router.push('/team')} /> : null}

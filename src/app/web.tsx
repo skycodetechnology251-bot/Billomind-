@@ -40,6 +40,8 @@ export default function WebPage() {
   }, [path, attempt, isPublic]);
   const shown = isPublic ? SERVER + (path || '/') : url;
   const open = () => { setError(null); setUrl(null); setLoading(true); setAttempt((n) => n + 1); };
+  // A sign-in link that has run out (403): get a fresh one by itself, once.
+  const [retried, setRetried] = useState(false);
 
   // Pages of this BilloMind site stay in the app; phone, WhatsApp, maps, UPI and other sites open in their own apps.
   const allow = (req: WebViewNavigation) => {
@@ -80,7 +82,12 @@ export default function WebPage() {
           onShouldStartLoadWithRequest={allow} injectedJavaScriptBeforeContentLoaded={PRINT_BRIDGE} onMessage={onMessage}
           onLoadStart={() => setLoading(true)} onLoadEnd={() => setLoading(false)}
           onError={(e) => setError(e.nativeEvent.description || 'Could not open the page.')}
-          onHttpError={(e) => { if (e.nativeEvent.statusCode >= 500) setError(`BilloMind could not open this page (error ${e.nativeEvent.statusCode}).`); }} />
+          onHttpError={(e) => {
+            const code = e.nativeEvent.statusCode;
+            if (code === 403 && !isPublic && !retried) { setRetried(true); open(); return; }
+            if (code === 403) setError('You do not have access to this page, or the sign-in link ran out. Tap Try again.');
+            else if (code >= 500) setError(`BilloMind could not open this page (error ${code}).`);
+          }} />
       ) : null}
       {loading && !error ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', paddingTop: 30 }}>
