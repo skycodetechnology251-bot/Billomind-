@@ -34,9 +34,10 @@ export const printer = {
   async permit(): Promise<boolean> {
     if (Platform.OS !== 'android') return true;
     const api = typeof Platform.Version === 'number' ? Platform.Version : parseInt(String(Platform.Version), 10);
-    const wanted = api >= 31
-      ? [PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT, PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN]
-      : [PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION];
+    // Android 11 and older: paired printers need no permission. The app does not ask for
+    // precise location, so a nearby (BLE) search there finds nothing and paired printers are used.
+    if (api < 31) return true;
+    const wanted = [PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT, PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN];
     const res = await PermissionsAndroid.requestMultiple(wanted);
     return wanted.every((p) => res[p] === PermissionsAndroid.RESULTS.GRANTED);
   },

@@ -67,7 +67,7 @@ export default function SignUp() {
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) { setGps({ busy: false, note: 'Location is off for BilloMind — choose your city and state below.', cities: [], tried: true }); return; }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
       const places = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
       const a = places[0];
       const stateCode = Object.entries(opts?.states ?? {}).find(([, n]) => a?.region && n.toLowerCase() === a.region.toLowerCase())?.[0] ?? '';
