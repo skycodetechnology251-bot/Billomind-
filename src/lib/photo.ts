@@ -16,7 +16,13 @@ export async function shrinkPhoto(uri: string, max = 1280): Promise<string> {
     const out = await (await ctx.renderAsync()).saveAsync({ compress: 0.72, format: SaveFormat.JPEG });
     return out.uri;
   } catch {
-    return uri;
+    // Second try without reading the size first (some phones' gallery or Drive pictures fail there): fit the width.
+    try {
+      const out = await (await ImageManipulator.manipulate(uri).resize({ width: max }).renderAsync()).saveAsync({ compress: 0.65, format: SaveFormat.JPEG });
+      return out.uri;
+    } catch {
+      return uri;
+    }
   }
 }
 

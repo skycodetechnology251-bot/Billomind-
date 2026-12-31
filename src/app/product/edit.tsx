@@ -129,7 +129,7 @@ export default function EditProduct() {
   };
 
   const pick = async (camera: boolean) => {
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6 };
     if (camera) {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) return;
@@ -156,7 +156,16 @@ export default function EditProduct() {
   const setBulk = (i: number, patch: Partial<{ min_qty: string; price: string }>) =>
     setF((x) => ({ ...x, bulk_touched: true, bulk: x.bulk.map((t, j) => (j === i ? { ...t, ...patch } : t)) }));
 
-  const save = async () => {
+  // Generate: a fresh in-store EAN-13 from BilloMind (kept only when the item is saved).
+  const [making, setMaking] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const generate = async () => {
+    setMaking(true);
+    try { const r = await api.get<{ barcode: string }>('/mobile/products/new-barcode'); set({ barcode: r.barcode }); setDupe(null); }
+    catch (e) { setErr(e instanceof ApiError ? e : new ApiError(String(e), 0)); } finally { setMaking(false); }
+  };
+
+  const save = async (withoutPhoto = false) => {
     setBusy(true);
     setErr(null);
     const fields: Record<string, string | string[] | Record<string, string>> = {
@@ -179,7 +188,7 @@ export default function EditProduct() {
     try {
       const all: Record<string, unknown> = { ...fields, ...bulk };
       let body: FormData | Record<string, unknown> = all;
-      if (photo) {
+      if (photo && !withoutPhoto) {
         const fd = new FormData();
         for (const [k, v] of Object.entries(all)) appendForm(fd, k, v);
         if (Platform.OS === 'web') fd.append('image', await (await fetch(photo)).blob(), 'photo.jpg');
@@ -202,7 +211,14 @@ export default function EditProduct() {
       }
       router.replace({ pathname: '/product/[id]', params: { id: r.data.id } });
     } catch (e) {
-      setErr(e instanceof ApiError ? e : new ApiError(String(e), 0));
+      const ae = e instanceof ApiError ? e : new ApiError(String(e), 0);
+      // With a photo, a dropped connection is nearly always the photo being too big for the connection or the website.
+      if (photo && !withoutPhoto && (ae.status === 0 || ae.status === 413)) {
+        setErr(new ApiError('The photo could not be sent: it is too big for the connection or the website. Try again, or save without the photo and add it later.', ae.status));
+        setPhotoFailed(true);
+      } else {
+        setErr(ae);
+      }
     } finally {
       setBusy(false);
     }
@@ -217,8 +233,9 @@ export default function EditProduct() {
   const footer = (
     <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 + insets.bottom, backgroundColor: colors.glassStrong, borderTopWidth: 1, borderTopColor: colors.glassEdge, boxShadow: '0 -6px 18px rgba(0,0,0,0.08)' }}>
       {err && Object.keys(err.errors).length === 0 ? <T color={colors.danger} weight="600" style={{ marginBottom: 8 }}>{err.message}</T> : null}
-      {err && Object.keys(err.errors).length > 0 ? <T color={colors.danger} style={{ marginBottom: 8 }}>Please fix the marked fields.</T> : null}
-      <Button title={editing ? 'Save changes' : style ? `Add style (${sizes.length} sizes)` : `Add ${spec.label.toLowerCase()}`} icon="checkmark" onPress={save} busy={busy}
+      {err && Object.keys(err.errors).length > 0 ? <T color={colors.danger} style={{ marginBottom: 8 }}>{err.errors.image ? err.errors.image[0] : 'Please fix the marked fields.'}</T> : null}
+      {photoFailed && photo ? <Button title="Save without the photo" kind="ghost" small onPress={() => { setPhotoFailed(false); save(true); }} disabled={busy} style={{ marginBottom: 8 }} /> : null}
+      <Button title={editing ? 'Save changes' : style ? `Add style (${sizes.length} sizes)` : `Add ${spec.label.toLowerCase()}`} icon="checkmark" onPress={() => save()} busy={busy}
         disabled={!f.name || !f.sale_price} />
     </View>
   );
@@ -254,12 +271,17 @@ export default function EditProduct() {
 
       <Glass>
         <Field label="Name" value={f.name} onChangeText={(v) => set({ name: v })} error={err?.field('name')} placeholder={spec.namePlaceholder} />
+      </Glass>
+
+      <Section title="Price and GST">
+      <Glass>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Field label={kind === 'grocery' && ['kg', 'g', 'l', 'ml'].includes(f.unit) ? `Price per ${f.unit} (₹)` : 'Selling price (₹)'} value={f.sale_price}
+          <View style={{ flex: 1 }}><Field label={kind === 'grocery' && ['kg', 'g', 'l', 'ml'].includes(f.unit) ? `Price per ${f.unit} (₹)` : 'Sale price (₹)'} value={f.sale_price}
             onChangeText={(v) => set({ sale_price: v })} keyboardType="decimal-pad" error={err?.field('sale_price')} /></View>
-          {spec.mrp ? <View style={{ flex: 1 }}><Field label="MRP (₹)" value={f.mrp} onChangeText={(v) => set({ mrp: v })} keyboardType="decimal-pad" error={err?.field('mrp')} /></View> : null}
+          {spec.mrp ? <View style={{ flex: 1 }}><Field label="MRP (₹)" value={f.mrp} onChangeText={(v) => set({ mrp: v })} keyboardType="decimal-pad" error={err?.field('mrp')}
+            placeholder={kind === 'cafe' ? 'Packed items' : 'Optional'} /></View> : null}
         </View>
-        {spec.cost && boot?.user.is_owner ? <Field label="Cost price (₹)" value={f.cost_price} onChangeText={(v) => set({ cost_price: v })} keyboardType="decimal-pad" hint="For profit in reports. Customers never see it." error={err?.field('cost_price')} /> : null}
+        {spec.cost && boot?.user.is_owner ? <Field label="Cost price (₹)" value={f.cost_price} onChangeText={(v) => set({ cost_price: v })} keyboardType="decimal-pad" hint="What it costs you: for profit in reports. Customers never see it." error={err?.field('cost_price')} /> : null}
         <T size={13} weight="600" style={{ marginBottom: 6 }}>GST</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {boot?.tax_rates.map((t) => <Chip key={t.id} label={t.name} active={f.tax_rate_id === t.id} onPress={() => set({ tax_rate_id: t.id })} />)}
@@ -267,6 +289,7 @@ export default function EditProduct() {
         <Toggle label="Price includes GST" value={f.price_includes_tax} onChange={(v) => set({ price_includes_tax: v })} />
         <Field label={spec.hsnLabel} value={f.hsn_sac} onChangeText={(v) => set({ hsn_sac: v.replace(/\D/g, '') })} keyboardType="number-pad" maxLength={8} error={err?.field('hsn_sac')} />
       </Glass>
+      </Section>
 
       {showSizes ? (
         <Section title={editing ? 'Size' : 'Sizes'}>
@@ -336,16 +359,23 @@ export default function EditProduct() {
           </>
         ) : null}
         {spec.barcode && !style ? (
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
-            <View style={{ flex: 1 }}><Field label="Barcode" value={f.barcode} onChangeText={(v) => { set({ barcode: v }); if (dupe) setDupe(null); }}
+          <>
+            <Field label="Barcode" value={f.barcode} onChangeText={(v) => { set({ barcode: v }); if (dupe) setDupe(null); }}
               onBlur={() => checkBarcode(f.barcode)} autoCapitalize="characters"
-              placeholder={kind === 'cafe' ? 'Packed items only; blank: made for you' : 'Scan it, or blank: made for you'} error={err?.field('barcode')} /></View>
-            <Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'field' } })} accessibilityRole="button" accessibilityLabel="Scan barcode"
-              style={{ marginBottom: 12, height: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.brand, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', boxShadow: `0 6px 16px ${colors.brand}40` }}>
-              <Icon name="barcode-outline" size={22} color="#fff" />
-              <T color="#fff" weight="700" size={14}>Scan</T>
-            </Pressable>
-          </View>
+              placeholder={kind === 'cafe' ? 'Blank: made for you' : 'Scan it, Generate, or blank: made for you'} error={err?.field('barcode')} />
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: -4, marginBottom: 12 }}>
+              <Pressable onPress={generate} disabled={making} accessibilityRole="button" accessibilityLabel="Generate a barcode"
+                style={{ flex: 1, height: 46, borderRadius: 12, borderWidth: 1.5, borderColor: colors.brand, backgroundColor: colors.surface, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: making ? 0.6 : 1 }}>
+                <Icon name="sparkles" size={18} color={colors.brandText} />
+                <T color={colors.brandText} weight="700" size={14}>{making ? 'Making…' : 'Generate barcode'}</T>
+              </Pressable>
+              <Pressable onPress={() => router.push({ pathname: '/scan', params: { mode: 'field' } })} accessibilityRole="button" accessibilityLabel="Scan barcode"
+                style={{ flex: 1, height: 46, borderRadius: 12, backgroundColor: colors.brand, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', boxShadow: `0 6px 16px ${colors.brand}40` }}>
+                <Icon name="barcode-outline" size={22} color="#fff" />
+                <T color="#fff" weight="700" size={14}>Scan</T>
+              </Pressable>
+            </View>
+          </>
         ) : null}
         {dupe && spec.barcode && !style ? (
           <Pressable onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(dupe.id) } })} accessibilityRole="link"
