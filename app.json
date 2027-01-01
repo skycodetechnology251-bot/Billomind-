@@ -112,7 +112,8 @@
         {
           "locationWhenInUsePermission": "BilloMind uses your location once, to fill in your city and state when you sign up."
         }
-      ]
+      ],
+      "./plugins/with-upi-queries"
     ],
     "experiments": {
       "typedRoutes": false

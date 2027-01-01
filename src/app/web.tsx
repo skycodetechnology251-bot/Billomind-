@@ -1,12 +1,14 @@
+import * as IntentLauncher from 'expo-intent-launcher';
 import * as Print from 'expo-print';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 
 import { ErrorNote, Screen, T } from '@/components/ui';
 import { api, SERVER } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { intentToUrl } from '@/lib/intent';
 
 /** Lets the page's Print buttons print through the phone (a web view cannot print by itself). */
 const PRINT_BRIDGE = `
@@ -15,6 +17,19 @@ const PRINT_BRIDGE = `
   };
   true;
 `;
+
+function openOutside(raw: string) {
+  const { url, fallback, packageName } = intentToUrl(raw);
+  const viaLink = () => Linking.openURL(url).catch(() => {
+    if (fallback) Linking.openURL(fallback).catch(() => undefined);
+  });
+  // A UPI button for one app (PhonePe, Google Pay…): open that app straight away; if it is missing, any UPI app.
+  if (Platform.OS === 'android' && packageName) {
+    IntentLauncher.startActivityAsync('android.intent.action.VIEW', { data: url, packageName }).catch(viaLink);
+    return;
+  }
+  viaLink();
+}
 
 /**
  * A BilloMind page that the app does not have its own screen for yet (business settings, invoice design, bank
@@ -44,13 +59,18 @@ export default function WebPage() {
   const [retried, setRetried] = useState(false);
 
   // Pages of this BilloMind site stay in the app; phone, WhatsApp, maps, UPI and other sites open in their own apps.
-  const allow = (req: WebViewNavigation) => {
+  // While a Razorpay payment is open, its pages and the bank's card / net-banking pages stay in the app too.
+  const paying = useRef(false);
+  const allow = (req: WebViewNavigation & { isTopFrame?: boolean }) => {
     try {
       const u = new URL(req.url);
-      if ((u.protocol === 'https:' || u.protocol === 'http:') && u.host === host) return true;
-      if (u.protocol === 'about:' || u.protocol === 'data:' || u.protocol === 'blob:') return true;
+      const web = u.protocol === 'https:' || u.protocol === 'http:';
+      if (u.protocol === 'about:' || u.protocol === 'data:' || u.protocol === 'blob:' || u.protocol === 'javascript:') return true;
+      if (web && u.host === host) { paying.current = false; return true; }
+      if (web && (u.host === 'razorpay.com' || u.host.endsWith('.razorpay.com'))) { paying.current = true; return true; }
+      if (web && (paying.current || req.isTopFrame === false)) return true;
     } catch { /* not a normal address */ }
-    Linking.openURL(req.url).catch(() => undefined);
+    openOutside(req.url);
     return false;
   };
 
