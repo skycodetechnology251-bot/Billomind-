@@ -3,6 +3,7 @@
  * Roll: one 50 × 25 mm label per page, for label printers.
  */
 import { barcodeSvg } from './barcode';
+import { priceLabel } from './categoryRules';
 import { amount } from './escpos';
 
 export type Paper = 'a4' | 'a5' | 'letter' | 'roll';
@@ -30,8 +31,14 @@ export function labelGrid(paper: Paper, columns: number): { cols: number; rows: 
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
+/** " / kg" after a price per kilogram (none for pieces, or for a measured item sold in sizes). */
+function perUnit(unit: string | undefined, sized: boolean): string {
+  const l = priceLabel(unit ?? 'pcs', sized);
+  return l === 'Price' ? '' : ` <s style="text-decoration:none">/ ${esc(l.slice('Price per '.length))}</s>`;
+}
+
 export function labelHtml(
-  p: { name: string; variant?: string; price: number; mrp: number | null; sku: string },
+  p: { name: string; variant?: string; price: number; mrp: number | null; sku: string; unit?: string; size?: string | null },
   code: { modules: string; text: string },
   copies: number,
   paper: Paper,
@@ -47,8 +54,8 @@ export function labelHtml(
   const one = `
     <div class="l">
       ${opts.shop ? `<div class="shop">${esc(opts.shop)}</div>` : ''}
-      <div class="name">${esc(p.name)}${p.variant ? ` <span>(${esc(p.variant)})</span>` : ''}</div>
-      ${opts.price ? `<div class="price">₹${amount(p.price)}${opts.mrp && p.mrp && p.mrp > p.price ? ` <s>MRP ₹${amount(p.mrp)}</s>` : ''}</div>` : ''}
+      <div class="name">${esc(p.name)}${p.variant ? `, <span>${esc(p.variant)}</span>` : ''}</div>
+      ${opts.price ? `<div class="price">₹${amount(p.price)}${perUnit(p.unit, !!p.size)}${opts.mrp && p.mrp && p.mrp > p.price ? ` <s>MRP ₹${amount(p.mrp)}</s>` : ''}</div>` : ''}
       <div class="bars">${barcodeSvg(code.modules, 300, 60)}</div>
       <div class="code">${esc(code.text)}</div>
     </div>`;

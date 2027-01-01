@@ -52,7 +52,7 @@ export default function Product() {
     if (!p || !code) return;
     setLabelBusy(how);
     setLabelMsg(null);
-    const item = { name: p.name, variant: p.variant, price: p.price, mrp: p.mrp, sku: p.sku };
+    const item = { name: p.name, variant: p.variant, price: p.price, mrp: p.mrp, sku: p.sku, unit: p.unit, size: p.size };
     const opts = { price: withPrice, mrp: withPrice, shop: withShop ? boot?.business.name ?? null : null };
     try {
       if (how === 'bt') {
@@ -116,6 +116,7 @@ export default function Product() {
       <Glass strong>
         <T size={20} weight="800">{p.name}{p.variant ? ` · ${p.variant}` : ''}</T>
         <T muted size={13}>{[p.sku, p.barcode, p.category].filter(Boolean).join(' · ')}</T>
+        {p.web_barcode || p.qr_url ? <T muted size={12}>On CrazyShoppe: {[p.web_barcode ? `barcode ${p.web_barcode}` : null, p.qr_url].filter(Boolean).join(' · ')}</T> : null}
         <View style={{ flexDirection: 'row', gap: 16, marginTop: 10, flexWrap: 'wrap' }}>
           <Info label="Price" value={rupees(p.price)} />
           {p.mrp ? <Info label="MRP" value={rupees(p.mrp)} /> : null}

@@ -1,5 +1,5 @@
 /** The bill as an HTML page, turned into a PDF (expo-print) to share on WhatsApp or print with the phone. */
-import { amount } from './escpos';
+import { amount, itemQty } from './escpos';
 import { qrSvg, upiLink } from './qr';
 import type { SaleDetail } from './types';
 
@@ -14,8 +14,8 @@ export function invoiceHtml(sale: SaleDetail, opts: { thermal?: boolean; brand?:
   const rows = inv.items.map((it, i) => `
     <tr>
       <td>${i + 1}</td>
-      <td><b>${esc(it.name)}</b>${it.variant ? ` <span class="m">(${esc(it.variant)})</span>` : ''}${it.hsn && !thermal ? `<div class="m">HSN ${esc(it.hsn)} · GST ${esc(it.rate)}%</div>` : ''}${it.note ? `<div class="m">${esc(it.note)}</div>` : ''}</td>
-      <td class="r">${esc(it.quantity)}</td>
+      <td><b>${esc(it.name)}${it.variant ? `, ${esc(it.variant)}` : ''}</b>${it.hsn && !thermal ? `<div class="m">HSN ${esc(it.hsn)} · GST ${esc(it.rate)}%</div>` : ''}${it.note ? `<div class="m">${esc(it.note)}</div>` : ''}</td>
+      <td class="r">${esc(itemQty(it))}</td>
       <td class="r">${amount(it.unit_price)}</td>
       ${thermal ? '' : `<td class="r">${it.discount ? amount(it.discount) : '—'}</td><td class="r">${amount(it.taxable)}</td><td class="r">${amount(it.tax)}</td>`}
       <td class="r"><b>${amount(it.total)}</b></td>

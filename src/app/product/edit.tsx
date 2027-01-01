@@ -11,9 +11,10 @@ import { useAuth } from '@/lib/auth';
 import { paiseToInput } from '@/lib/money';
 import { KINDS, kindOf, kindsFor, type Kind } from '@/lib/productKinds';
 import { scanBus } from '@/lib/scanBus';
-import type { Bootstrap, ProductDetail, WebField, WebsiteOutcome } from '@/lib/types';
-import { appendForm, attributesPayload, effectiveCategory, formValues, missingRequired, variantsFor, type AttrValue } from '@/lib/webFields';
+import type { Bootstrap, CategoryRules, ProductDetail, WebField, WebsiteOutcome } from '@/lib/types';
+import { appendForm, attributesPayload, effectiveCategory, formValues, missingRequired, type AttrValue } from '@/lib/webFields';
 import { Icon } from '@/components/Icon';
+import { allowsSize, grouped, priceLabel, rulesFor, sizeError, unitError, usesColours, usesSizes } from '@/lib/categoryRules';
 
 type Form = {
   name: string; sku: string; barcode: string; category_id: number | null; unit: string; sale_price: string; mrp: string; cost_price: string;
@@ -22,6 +23,8 @@ type Form = {
   sizes: string[]; size_stock: Record<string, string>; color: string; fabric: string; pattern: string;
   online_publish: boolean; online_category_id: number | null;
   attributes: Record<string, AttrValue>; min_order_qty: string; bulk: { min_qty: string; price: string }[]; bulk_touched: boolean;
+  /** Sizes typed by hand (comma separated), and the category's own product details (shops without a website). */
+  other_size: string; details: Record<string, AttrValue>;
 };
 
 /** Empty form with the defaults for this kind of item. */
@@ -33,7 +36,7 @@ function blank(k: Kind, boot: Bootstrap | null): Form {
     track_stock: s.trackStock, opening_stock: '', reorder_level: s.trackStock ? '5' : '0', description: '', is_active: true,
     sizes: [], size_stock: {}, color: '', fabric: '', pattern: '',
     online_publish: false, online_category_id: null,
-    attributes: {}, min_order_qty: '1', bulk: [], bulk_touched: false,
+    attributes: {}, min_order_qty: '1', bulk: [], bulk_touched: false, other_size: '', details: {},
   };
 }
 
@@ -63,6 +66,10 @@ export default function EditProduct() {
   const [webWarn, setWebWarn] = useState<string | null>(warn ?? null);
   const [webErrs, setWebErrs] = useState<Record<string, string>>(() => { try { return errs ? JSON.parse(errs) : {}; } catch { return {}; } });
   const set = (patch: Partial<Form>) => setF((x) => ({ ...x, ...patch }));
+  // As saved: an item keeps its unit and sizes while it stays in its category (1.38).
+  const [saved, setSaved] = useState<{ category_id: number | null; unit: string; sizes: string[]; rules?: CategoryRules } | null>(null);
+  const [unitNote, setUnitNote] = useState<string | null>(null);
+  const [localErr, setLocalErr] = useState<Record<string, string>>({});
 
   // Changing the kind of a new item resets the defaults that depend on it (GST, unit, stock).
   const pickKind = (k: Kind) => {
@@ -84,7 +91,9 @@ export default function EditProduct() {
         online_publish: !!p.website?.linked || !!warn, online_category_id: null,
         attributes: formValues(p.website?.attributes), min_order_qty: String(p.website?.min_order_qty ?? 1),
         bulk: (p.website?.bulk_prices ?? []).map((t) => ({ min_qty: String(t.min_qty), price: paiseToInput(t.price) })), bulk_touched: false,
+        other_size: '', details: formValues(p.details),
       });
+      setSaved({ category_id: p.category_id, unit: p.unit, sizes: [p.size, ...(p.variants ?? []).map((v) => v.size ?? null)].filter((x): x is string => !!x), rules: p.rules });
       setLinked(!!p.website?.linked);
       setLinkedCat(p.website?.category_id ?? null);
       setCurrent(p.image);
@@ -143,10 +152,14 @@ export default function EditProduct() {
   const webCats = pf?.website_categories ?? [];
   const webCat = effectiveCategory(webCats, f.online_category_id, f.category_id, linkedCat, pf?.default_website_category ?? null);
   const webFields: WebField[] = webCat?.fields ?? [];
-  const variants = variantsFor(webCat, f.online_publish);
-  const showSizes = spec.sizes && variants.size;
-  const showColour = spec.colour && variants.colour;
-  const sizes = showSizes ? f.sizes : [];
+  // What the category allows (units, sizes, colours, details, size chart): the website category picked here, else the
+  // item's own rules while it keeps its category, else the chosen category's.
+  const sameCategory = !!saved && saved.category_id === f.category_id;
+  const rules: CategoryRules = f.online_category_id && webCat?.rules ? webCat.rules : (sameCategory && saved?.rules ? saved.rules : rulesFor(boot, f.category_id));
+  const showSizes = usesSizes(rules) && (spec.sizes || !!rules.sizes);
+  const showColour = usesColours(rules) && (spec.colour || rules.source !== 'none');
+  const typed = f.other_size.split(',').map((x) => x.trim()).filter(Boolean);
+  const sizes = showSizes ? Array.from(new Map([...f.sizes, ...typed].map((x) => [x.toLowerCase(), x])).values()) : [];
   const style = !editing && sizes.length > 1;
   const missing = f.online_publish ? missingRequired(webFields, f.attributes) : [];
   const setAttr = (k: string, v: AttrValue) => {
@@ -155,6 +168,35 @@ export default function EditProduct() {
   };
   const setBulk = (i: number, patch: Partial<{ min_qty: string; price: string }>) =>
     setF((x) => ({ ...x, bulk_touched: true, bulk: x.bulk.map((t, j) => (j === i ? { ...t, ...patch } : t)) }));
+
+  /** Choosing a category picks its usual unit; an item moving to a category that does not use its unit switches (and says so). */
+  const pickCategory = (cid: number | null) => {
+    const r = rulesFor(boot, cid, f.online_category_id ? webCat : null);
+    const keys = r.units.map((u) => u.key);
+    setUnitNote(null);
+    setLocalErr({});
+    if (!editing) { set({ category_id: cid, unit: r.default_unit }); return; }
+    const keep = saved && saved.category_id === cid && f.unit === saved.unit;
+    if (!keys.includes(f.unit) && !keep) {
+      setUnitNote(`Unit changed to ${r.units.find((u) => u.key === r.default_unit)?.name ?? r.default_unit}, because ${r.category} does not use ${f.unit}.`);
+      set({ category_id: cid, unit: r.default_unit });
+    } else {
+      set({ category_id: cid });
+    }
+  };
+
+  /** The same checks as the server, so a wrong unit or size shows before saving. @return whether all is well */
+  const checkRules = (): boolean => {
+    const e: Record<string, string> = {};
+    const keepUnit = sameCategory && f.unit === saved?.unit;
+    const u = keepUnit ? null : unitError(rules, f.unit, boot?.units ?? {});
+    if (u) e.unit = u;
+    const old = sameCategory ? (saved?.sizes ?? []).map((x) => x.toLowerCase()) : [];
+    const bad = sizes.filter((sz) => !old.includes(sz.toLowerCase()) && !allowsSize(rules, sz));
+    if (bad.length) e.sizes = bad.length === 1 ? (sizeError(rules, bad[0]) ?? '') : `Sizes ${bad.map((b) => `"${b}"`).join(', ')} cannot be used for ${rules.category}.`;
+    setLocalErr(e);
+    return Object.keys(e).length === 0;
+  };
 
   // Generate: a fresh in-store EAN-13 from BilloMind (kept only when the item is saved).
   const [making, setMaking] = useState(false);
@@ -166,6 +208,7 @@ export default function EditProduct() {
   };
 
   const save = async (withoutPhoto = false) => {
+    if (!checkRules()) return;
     setBusy(true);
     setErr(null);
     const fields: Record<string, string | string[] | Record<string, string>> = {
@@ -182,6 +225,8 @@ export default function EditProduct() {
       ...(f.online_publish ? { online_publish: '1', ...(f.online_category_id ? { online_category_id: String(f.online_category_id) } : {}) } : {}),
       // The category's product details, kept on the product even when not publishing yet (like the website form).
       ...(online && webCat && webFields.length ? { attributes_category: String(webCat.id), attributes: attributesPayload(webFields, f.attributes) } : {}),
+      // A shop without a website keeps the category's own details ("Brand", "Shelf life"…) on the item.
+      ...(!boot?.features.online_store && rules.fields.length ? { details: attributesPayload(rules.fields, f.details) } : {}),
     };
     const bulk = online && f.online_publish && (f.bulk_touched || f.min_order_qty !== '1')
       ? { bulk_present: '1', min_order_qty: f.min_order_qty || '1', bulk_prices: f.bulk.filter((t) => t.min_qty || t.price) } : {};
@@ -226,8 +271,10 @@ export default function EditProduct() {
 
   if (loading) return <Screen><Loading /></Screen>;
   const shown = photo ?? current;
-  const units = Array.from(new Set([...spec.units, f.unit])).filter((u) => boot?.units[u]);
-  const otherUnits = Object.keys(boot?.units ?? {}).filter((u) => !units.includes(u));
+  // Units: the category's (with full names); a saved item keeps an unusual unit while it stays in its category.
+  const unitNames: Record<string, string> = Object.fromEntries(rules.units.map((u) => [u.key, u.name]));
+  const units = Array.from(new Set([...rules.units.map((u) => u.key), ...(sameCategory && saved ? [saved.unit] : [])]));
+  const otherUnits: string[] = [];
 
   // The save button stays fixed at the bottom of the screen, above the phone's own buttons, so it is always one tap away.
   const footer = (
@@ -276,7 +323,7 @@ export default function EditProduct() {
       <Section title="Price and GST">
       <Glass>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Field label={kind === 'grocery' && ['kg', 'g', 'l', 'ml'].includes(f.unit) ? `Price per ${f.unit} (₹)` : 'Sale price (₹)'} value={f.sale_price}
+          <View style={{ flex: 1 }}><Field label={`${priceLabel(f.unit, sizes.length > 0)} (₹)`} value={f.sale_price}
             onChangeText={(v) => set({ sale_price: v })} keyboardType="decimal-pad" error={err?.field('sale_price')} /></View>
           {spec.mrp ? <View style={{ flex: 1 }}><Field label="MRP (₹)" value={f.mrp} onChangeText={(v) => set({ mrp: v })} keyboardType="decimal-pad" error={err?.field('mrp')}
             placeholder={kind === 'cafe' ? 'Packed items' : 'Optional'} /></View> : null}
@@ -294,7 +341,15 @@ export default function EditProduct() {
       {showSizes ? (
         <Section title={editing ? 'Size' : 'Sizes'}>
           <Glass>
-            {(pf?.size_groups ?? []).map((g) => (
+            {rules.sizes ? (
+              <>
+                <T size={12} muted style={{ marginBottom: 4 }}>Suggested for {rules.category}</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                  {rules.suggestions.map((sz) => <Chip key={sz} label={sz} active={f.sizes.some((x) => x.toLowerCase() === sz.toLowerCase())} onPress={() => toggleSize(sz)} />)}
+                </View>
+              </>
+            ) : null}
+            {!rules.sizes && (pf?.size_groups ?? []).map((g) => (
               <View key={g.key} style={{ marginBottom: 4 }}>
                 <T size={12} muted style={{ marginBottom: 4 }}>{g.label}</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -302,7 +357,9 @@ export default function EditProduct() {
                 </View>
               </View>
             ))}
-            {err?.field('sizes') ? <T color={colors.danger}>{err.field('sizes')}</T> : null}
+            <Field label={editing ? 'Other size' : 'Other sizes'} value={f.other_size} onChangeText={(v) => { set({ other_size: v }); setLocalErr({}); }}
+              placeholder={rules.suggestions.length ? `e.g. ${rules.suggestions.slice(0, 2).join(', ')}` : 'e.g. 28, 30'} maxLength={60} />
+            {localErr.sizes || webErrs.sizes || err?.field('sizes') ? <T color={colors.danger}>{localErr.sizes ?? webErrs.sizes ?? err?.field('sizes')}</T> : null}
             {style ? (
               <View style={{ marginTop: 6 }}>
                 <T size={13} weight="600" style={{ marginBottom: 6 }}>Opening stock per size ({sizes.length} sizes = one style)</T>
@@ -320,12 +377,12 @@ export default function EditProduct() {
         </Section>
       ) : null}
 
-      {spec.sizes && !showSizes ? <T size={12} muted style={{ marginBottom: 10, marginHorizontal: 4 }}>{webCat?.name} on CrazyShoppe takes no sizes, so this is one item.</T> : null}
+      {spec.sizes && !showSizes ? <T size={12} muted style={{ marginBottom: 10, marginHorizontal: 4 }}>{rules.category || webCat?.name} takes no sizes, so this is one item.</T> : null}
       {showColour || spec.fabric || spec.pattern ? (
         <Glass>
           {showColour ? (
             <>
-              <Field label="Colour" value={f.color} onChangeText={(v) => set({ color: v })} placeholder="Read from the photo, or type" maxLength={30} />
+              <Field label="Colour" value={f.color} onChangeText={(v) => set({ color: v })} placeholder="Read from the photo, or type" maxLength={30} error={err?.field('color')} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: -4, marginBottom: 6 }}>
                 {(pf?.colours ?? []).slice(0, 14).map((c) => <Chip key={c} label={c} active={f.color.toLowerCase() === c.toLowerCase()} onPress={() => set({ color: c })} />)}
               </View>
@@ -346,18 +403,28 @@ export default function EditProduct() {
       <Glass>
         <T size={13} weight="600" style={{ marginBottom: 6 }}>{kind === 'cafe' ? 'Menu section' : 'Category'}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          <Chip label="None" active={!f.category_id} onPress={() => set({ category_id: null })} />
-          {boot?.categories.map((c) => <Chip key={c.id} label={c.name} active={f.category_id === c.id} onPress={() => set({ category_id: c.id })} />)}
+          <Chip label="None" active={!f.category_id} onPress={() => pickCategory(null)} />
         </View>
-        {units.length > 1 || otherUnits.length ? (
-          <>
-            <T size={13} weight="600" style={{ marginBottom: 6 }}>Unit</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {(more ? [...units, ...otherUnits] : units).map((u) => <Chip key={u} label={boot?.units[u] ?? u} active={f.unit === u} onPress={() => set({ unit: u })} />)}
-              {!more && otherUnits.length ? <Chip label="More…" onPress={() => setMore(true)} /> : null}
+        {/* Grouped as Main › Sub-category */}
+        {grouped(boot).map(({ main, subs }) => (
+          <View key={main.id} style={{ marginBottom: 2 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+              <Chip label={main.name} active={f.category_id === main.id} onPress={() => pickCategory(main.id)} />
+              {subs.length && !(more || subs.some((c) => c.id === f.category_id)) ? <Chip label={`${subs.length} more ›`} onPress={() => setMore(true)} /> : null}
             </View>
-          </>
-        ) : null}
+            {subs.length && (more || subs.some((c) => c.id === f.category_id)) ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingLeft: 14 }}>
+                {subs.map((c) => <Chip key={c.id} label={'› ' + c.name} active={f.category_id === c.id} onPress={() => pickCategory(c.id)} />)}
+              </View>
+            ) : null}
+          </View>
+        ))}
+        <T size={13} weight="600" style={{ marginBottom: 6, marginTop: 4 }}>Unit</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {units.concat(otherUnits).map((u) => <Chip key={u} label={unitNames[u] ?? boot?.units[u] ?? u} active={f.unit === u} onPress={() => { set({ unit: u }); setUnitNote(null); setLocalErr({}); }} />)}
+        </View>
+        {unitNote ? <T size={12} color={colors.warn} style={{ marginBottom: 8 }}>{unitNote}</T> : null}
+        {localErr.unit || webErrs.unit || err?.field('unit') ? <T size={12} color={colors.danger} style={{ marginBottom: 8 }}>{localErr.unit ?? webErrs.unit ?? err?.field('unit')}</T> : null}
         {spec.barcode && !style ? (
           <>
             <Field label="Barcode" value={f.barcode} onChangeText={(v) => { set({ barcode: v }); if (dupe) setDupe(null); }}
@@ -387,6 +454,18 @@ export default function EditProduct() {
         {style ? <T size={12} muted style={{ marginBottom: 10 }}>Each size gets its own barcode.</T> : null}
         <Field label={style ? 'Style code' : 'SKU'} value={f.sku} onChangeText={(v) => set({ sku: v.toUpperCase() })} autoCapitalize="characters" placeholder="Blank: made from the name" error={err?.field('sku')} />
       </Glass>
+
+      {(!boot?.features.online_store && rules.fields.length) || rules.size_chart ? (
+        <Glass>
+          {!boot?.features.online_store && rules.fields.length ? (
+            <>
+              <T size={14} weight="700" style={{ marginBottom: 8 }}>Product details for {'"'}{rules.category}{'"'}</T>
+              {rules.fields.map((wf) => <WebFieldInput key={wf.key} field={wf} value={f.details[wf.key]} onChange={(v) => setF((x) => ({ ...x, details: { ...x.details, [wf.key]: v } }))} required={false} />)}
+            </>
+          ) : null}
+          {rules.size_chart ? <SizeChartView chart={rules.size_chart} managed={rules.managed} /> : null}
+        </Glass>
+      ) : null}
 
       <Glass>
         <Toggle label={kind === 'cafe' ? 'Count stock (packed items)' : 'Track stock'} value={f.track_stock} onChange={(v) => set({ track_stock: v, reorder_level: v ? '5' : '0' })} />
@@ -418,8 +497,9 @@ export default function EditProduct() {
               <>
                 <T size={13} weight="600" style={{ marginBottom: 6 }}>Website category</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                  {webCats.map((c) => <Chip key={c.id} label={(c.parent_id ? '› ' : '') + c.name} active={webCat?.id === c.id} onPress={() => set({ online_category_id: c.id })} />)}
+                  {webCats.map((c) => <Chip key={c.id} label={(c.parent_id ? (webCats.find((x) => x.id === c.parent_id)?.name ?? '') + ' › ' : '') + c.name} active={webCat?.id === c.id} onPress={() => set({ online_category_id: c.id })} />)}
                 </View>
+                {webErrs.online_category_id ? <T size={12} color={colors.danger} style={{ marginBottom: 8 }}>{webErrs.online_category_id}</T> : null}
                 {!f.online_category_id && webCat ? <T size={12} muted style={{ marginBottom: 8 }}>{linked ? 'Kept as it is on the website.' : 'Picked from your category or the default; tap another to change.'}</T> : null}
                 {f.online_publish && webCat?.variant_options && webCat.variant_options !== 'size_color' && (spec.sizes || spec.colour) ? (
                   <T size={12} muted style={{ marginBottom: 8 }}>{{ size: 'This website category takes sizes only (no colours).', color: 'This website category takes colours only (no sizes).', none: 'This website category takes no sizes or colours.' }[webCat.variant_options]}</T>
@@ -462,6 +542,28 @@ export default function EditProduct() {
       ) : null}
 
     </Screen>
+  );
+}
+
+/** A size chart, read only (a linked store's comes from the website). */
+function SizeChartView({ chart, managed }: { chart: NonNullable<CategoryRules['size_chart']>; managed: boolean }) {
+  const { colors } = useAuth();
+  const cell = { flex: 1, paddingVertical: 6, paddingHorizontal: 4 } as const;
+  return (
+    <View style={{ marginTop: 4 }}>
+      <T size={14} weight="700" style={{ marginBottom: 6 }}>Size chart · {chart.name}{chart.unit ? ` (${chart.unit})` : ''}</T>
+      <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.glassEdge }}>
+        <T size={12} weight="700" style={cell}>Size</T>
+        {chart.columns.map((c) => <T key={c} size={12} weight="700" style={cell}>{c}</T>)}
+      </View>
+      {chart.rows.map((r) => (
+        <View key={r.size} style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.glassEdge }}>
+          <T size={12} weight="600" style={cell}>{r.size}</T>
+          {r.values.map((v, i) => <T key={i} size={12} style={cell}>{v}</T>)}
+        </View>
+      ))}
+      {managed ? <T size={12} muted style={{ marginTop: 6 }}>Managed on the website.</T> : null}
+    </View>
   );
 }
 

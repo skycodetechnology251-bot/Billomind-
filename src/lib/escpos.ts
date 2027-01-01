@@ -2,6 +2,7 @@
  * ESC/POS receipt builder for 58 mm (32 characters) and 80 mm (48 characters) Bluetooth printers.
  * Printers use a plain code page, so text is reduced to ASCII ("₹" becomes "Rs.").
  */
+import { qtyLabel } from './categoryRules';
 import { upiLink } from './qr';
 import type { Invoice, SaleDetail } from './types';
 
@@ -161,8 +162,9 @@ export function receipt(sale: SaleDetail, width: 32 | 48 = 32, opts: { upiId?: s
   p.line(rule);
   columns('Item', 'Amount', width).forEach((l) => p.bold(true).line(l).bold(false));
   for (const it of inv.items) {
-    wrap(it.name + (it.variant ? ' (' + it.variant + ')' : ''), width).forEach((l) => p.line(l));
-    columns('  ' + it.quantity + ' x ' + amount(it.unit_price) + (it.discount ? ' -' + amount(it.discount) : ''), amount(it.total), width).forEach((l) => p.line(l));
+    // The size goes in the item name ("Engine Oil 20W-40, 1 L"); the unit next to the quantity ("2 kg", "2 × 1 L").
+    wrap(it.name + (it.variant ? ', ' + it.variant : ''), width).forEach((l) => p.line(l));
+    columns('  ' + itemQty(it).replace('×', 'x') + ' x ' + amount(it.unit_price) + (it.discount ? ' -' + amount(it.discount) : ''), amount(it.total), width).forEach((l) => p.line(l));
     if (it.note) p.line('  * ' + it.note);
   }
   p.line(rule);
@@ -257,4 +259,11 @@ export function labels(
     e.cut();
   }
   return e;
+}
+
+/** "2 kg", "3 pairs", "1 pc"; "2 × 1 L" for a measured item in a size. Older servers send no label: made here. */
+export function itemQty(it: { quantity: string; unit: string; variant?: string; qty_label?: string }): string {
+  if (it.qty_label) return it.qty_label;
+  const size = (it.variant ?? '').split(' / ')[0].trim();
+  return qtyLabel(it.quantity, it.unit, /^\d/.test(size) ? size : null);
 }

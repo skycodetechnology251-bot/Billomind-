@@ -19,7 +19,9 @@ export type Bootstrap = {
   features: { cafe: boolean; garments: boolean; it_services: boolean; online_store: boolean; personal?: boolean; hardware?: boolean };
   invoice: { template: string; footer: string | null; terms: string | null; upi_id: string | null; show_savings: boolean };
   branches: { id: number; name: string }[];
-  categories: { id: number; name: string }[];
+  /** Servers 1.16.10+: each category's rules and its "Main › Sub" path. */
+  categories: { id: number; name: string; parent_id?: number | null; path?: string; rules?: CategoryRules }[];
+  any_rules?: CategoryRules;
   tax_rates: { id: number; name: string; rate: number }[];
   units: Record<string, string>;
   payment_methods: Record<string, string>;
@@ -42,13 +44,24 @@ export type Bootstrap = {
 export type ProductRow = {
   id: number; name: string; variant: string; sku: string; barcode: string | null; price: number; mrp: number | null; unit: string;
   is_style: boolean; parent_id: number | null; category: string | null; stock: string | null; low: boolean; image: string | null; active: boolean;
+  /** Servers 1.16.10+: the website's barcode and QR link (our own barcode above stays), size, unit name, price label. */
+  web_barcode?: string | null; qr_url?: string | null; size?: string | null; unit_name?: string; price_label?: string;
+};
+
+/** What a category allows (CrazyShoppe 1.38): units (usual first), sizes, sizes / colours, product details, size chart. */
+export type SizeType = { key: string; name: string; pattern: string; preset: string[] };
+export type SizeChart = { id?: number; name: string; unit?: string | null; columns: string[]; rows: { size: string; values: string[] }[]; note?: string | null };
+export type CategoryRules = {
+  category: string; units: { key: string; name: string }[]; default_unit: string;
+  sizes: { types: SizeType[]; extra: string[] } | null; suggestions: string[];
+  variant_options: 'size_color' | 'size' | 'color' | 'none'; fields: WebField[]; size_chart: SizeChart | null; managed: boolean; source: string;
 };
 
 /** A product detail the website category asks for (e.g. Brand, Warranty). */
 export type WebField = { key: string; label: string; type: 'text' | 'number' | 'select' | 'yesno'; options: string[]; unit: string | null; required: boolean };
 export type WebsiteCategory = {
   id: number; name: string; parent_id: number | null; category_id?: number | null;
-  variant_options?: 'size_color' | 'size' | 'color' | 'none'; fields?: WebField[];
+  variant_options?: 'size_color' | 'size' | 'color' | 'none'; fields?: WebField[]; rules?: CategoryRules;
 };
 export type WebsiteInfo = {
   linked: boolean; slug: string | null; category_id: number | null; attributes: Record<string, string | number | boolean>;
@@ -62,6 +75,8 @@ export type ProductDetail = ProductRow & {
   price_includes_tax: boolean; cost_price: number | null; reorder_level: string; track_stock: boolean; size: string | null; color: string | null;
   fabric?: string | null; pattern?: string | null;
   website?: WebsiteInfo | null;
+  /** Servers 1.16.10+: the category's rules for this item, its website category and the category's details. */
+  rules?: CategoryRules; online_category_id?: number | null; details?: Record<string, string | number | boolean>;
   photos: { id: number; url: string; on_website: boolean }[];
   stock_by_branch: { branch_id: number; branch: string | null; quantity: string }[];
   variants: ProductRow[];
@@ -78,6 +93,8 @@ export type SaleRow = {
 
 export type InvoiceItem = {
   name: string; variant: string; sku: string | null; hsn: string | null; unit: string; quantity: string; unit_price: number; mrp: number | null;
+  /** Servers 1.16.10+: "2 kg", "3 pairs", "1 pc", or "2 × 1 L" for a measured item in a size. */
+  qty_label?: string;
   rate: string; note: string | null; gross: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; cess: number; tax: number; total: number;
 };
 
