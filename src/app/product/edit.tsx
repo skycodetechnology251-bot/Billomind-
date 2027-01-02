@@ -9,7 +9,7 @@ import { api, ApiError, photoPart } from '@/lib/api';
 import { pickFromFiles, shrinkPhoto } from '@/lib/photo';
 import { useAuth } from '@/lib/auth';
 import { paiseToInput } from '@/lib/money';
-import { KINDS, kindOf, kindsFor, type Kind } from '@/lib/productKinds';
+import { KINDS, categoriesFor, kindOf, kindsFor, type Kind } from '@/lib/productKinds';
 import { scanBus } from '@/lib/scanBus';
 import type { Bootstrap, CategoryRules, ProductDetail, WebField, WebsiteOutcome } from '@/lib/types';
 import { appendForm, attributesPayload, effectiveCategory, formValues, missingRequired, type AttrValue } from '@/lib/webFields';
@@ -76,13 +76,16 @@ export default function EditProduct() {
     setKind(k);
     const s = KINDS[k];
     set({ unit: s.units.includes(f.unit) ? f.unit : s.units[0], tax_rate_id: rateId(s.gst) ?? f.tax_rate_id, track_stock: s.trackStock,
-      reorder_level: s.trackStock ? (f.reorder_level === '0' ? '5' : f.reorder_level) : '0', sizes: s.sizes ? f.sizes : [] });
+      reorder_level: s.trackStock ? (f.reorder_level === '0' ? '5' : f.reorder_level) : '0', sizes: s.sizes ? f.sizes : [],
+      // Nothing carries over from the other kind: its colour, pattern, fabric and a category of its trade.
+      color: s.colour ? f.color : '', pattern: s.pattern ? f.pattern : '', fabric: s.fabric ? f.fabric : '',
+      category_id: categoriesFor(k, kinds, boot?.categories ?? [], null).some((c) => c.id === f.category_id) ? f.category_id : null });
   };
 
   useEffect(() => {
     if (!editing) return;
     api.get<{ data: ProductDetail }>(`/mobile/products/${id}`).then(({ data: p }) => {
-      setKind(kindOf(p, kinds));
+      setKind(kindOf({ ...p, category_standard: boot?.categories.find((c) => c.id === p.category_id)?.standard ?? null }, kinds));
       setF({
         name: p.name, sku: p.sku, barcode: p.barcode ?? '', category_id: p.category_id, unit: p.unit, sale_price: paiseToInput(p.price),
         mrp: paiseToInput(p.mrp), cost_price: paiseToInput(p.cost_price), tax_rate_id: p.tax_rate_id, price_includes_tax: p.price_includes_tax,
@@ -156,8 +159,11 @@ export default function EditProduct() {
   // item's own rules while it keeps its category, else the chosen category's.
   const sameCategory = !!saved && saved.category_id === f.category_id;
   const rules: CategoryRules = f.online_category_id && webCat?.rules ? webCat.rules : (sameCategory && saved?.rules ? saved.rules : rulesFor(boot, f.category_id));
-  const showSizes = usesSizes(rules) && (spec.sizes || !!rules.sizes);
-  const showColour = usesColours(rules) && (spec.colour || rules.source !== 'none');
+  // Only what this kind of product has, never another kind's fields: a grocery item has no colour, a menu item no sizes.
+  const showSizes = usesSizes(rules) && (spec.sizes || (spec.categorySizes && !!rules.sizes));
+  const showColour = usesColours(rules) && spec.colour;
+  // Only this trade's categories (plus the shop's own): a grocery item never lists hardware categories.
+  const kindCats = categoriesFor(kind, kinds, boot?.categories ?? [], saved?.category_id ?? null);
   const typed = f.other_size.split(',').map((x) => x.trim()).filter(Boolean);
   const sizes = showSizes ? Array.from(new Map([...f.sizes, ...typed].map((x) => [x.toLowerCase(), x])).values()) : [];
   const style = !editing && sizes.length > 1;
@@ -212,6 +218,8 @@ export default function EditProduct() {
     setBusy(true);
     setErr(null);
     const fields: Record<string, string | string[] | Record<string, string>> = {
+      // The kind of product (servers 1.17.3+ keep out fields and categories of other kinds).
+      kind,
       name: f.name.trim(), sku: f.sku.trim(), barcode: spec.barcode && !style ? f.barcode.trim() : '', unit: f.unit, sale_price: f.sale_price || '0',
       mrp: spec.mrp ? f.mrp : '', cost_price: f.cost_price, hsn_sac: f.hsn_sac.trim(), reorder_level: f.track_stock ? f.reorder_level || '0' : '0',
       description: f.description, price_includes_tax: f.price_includes_tax ? '1' : '0', track_stock: f.track_stock ? '1' : '0', is_active: f.is_active ? '1' : '0',
@@ -406,7 +414,7 @@ export default function EditProduct() {
           <Chip label="None" active={!f.category_id} onPress={() => pickCategory(null)} />
         </View>
         {/* Grouped as Main › Sub-category */}
-        {grouped(boot).map(({ main, subs }) => (
+        {grouped(boot, kindCats).map(({ main, subs }) => (
           <View key={main.id} style={{ marginBottom: 2 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
               <Chip label={main.name} active={f.category_id === main.id} onPress={() => pickCategory(main.id)} />

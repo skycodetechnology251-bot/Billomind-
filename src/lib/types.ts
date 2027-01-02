@@ -20,7 +20,7 @@ export type Bootstrap = {
   invoice: { template: string; footer: string | null; terms: string | null; upi_id: string | null; show_savings: boolean };
   branches: { id: number; name: string }[];
   /** Servers 1.16.10+: each category's rules and its "Main › Sub" path. */
-  categories: { id: number; name: string; parent_id?: number | null; path?: string; rules?: CategoryRules }[];
+  categories: { id: number; name: string; parent_id?: number | null; path?: string; rules?: CategoryRules; standard?: string | null }[];
   any_rules?: CategoryRules;
   tax_rates: { id: number; name: string; rate: number }[];
   units: Record<string, string>;

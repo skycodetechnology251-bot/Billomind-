@@ -41,3 +41,19 @@ test('price and quantity labels follow the unit', () => {
   assert.equal(qtyLabel('1', 'pcs'), '1 pc');
   assert.equal(qtyLabel('2', 'L', '1 L'), '2 × 1 L');
 });
+
+test('each kind of product lists only its own trade\'s categories', async () => {
+  const { categoriesFor, kindOf } = await import('../productKinds');
+  const cats = [
+    { id: 1, standard: 'Groceries & Food' }, { id: 2, standard: 'Automotive & Industrial' }, { id: 3, standard: 'Fashion & Apparel' },
+    { id: 4, standard: null }, { id: 5, standard: 'Electronics & Technology' },
+  ];
+  assert.deepEqual(categoriesFor('grocery', ['grocery', 'hardware'], cats, null).map((c) => c.id), [1, 4]);
+  assert.deepEqual(categoriesFor('hardware', ['grocery', 'hardware'], cats, null).map((c) => c.id), [2, 4, 5]);
+  // A general product form leaves out the garment trade when the shop also has a garment form.
+  assert.deepEqual(categoriesFor('retail', ['garments', 'retail'], cats, null).map((c) => c.id), [1, 2, 4, 5]);
+  assert.deepEqual(categoriesFor('cafe', ['cafe'], cats, null).map((c) => c.id), [4]);
+  // Editing keeps the item's own category even if it is another trade's; the kind follows the category.
+  assert.deepEqual(categoriesFor('grocery', ['grocery', 'hardware'], cats, 2).map((c) => c.id), [1, 2, 4]);
+  assert.equal(kindOf({ size: null, color: null, unit: 'pcs', track_stock: true, category_standard: 'Automotive & Industrial' }, ['grocery', 'hardware']), 'hardware');
+});

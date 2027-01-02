@@ -67,8 +67,9 @@ export function qtyLabel(qty: string | number, unit: string, size?: string | nul
 }
 
 /** Categories grouped as Main › Sub for the picker. */
-export function grouped(boot: Bootstrap | null): { main: { id: number; name: string }; subs: { id: number; name: string }[] }[] {
-  const all = boot?.categories ?? [];
+export function grouped(boot: Bootstrap | null, only?: { id: number }[]): { main: { id: number; name: string }; subs: { id: number; name: string }[] }[] {
+  const allowed = only ? new Set(only.map((c) => c.id)) : null;
+  const all = (boot?.categories ?? []).filter((c) => !allowed || allowed.has(c.id));
   const mains = all.filter((c) => !c.parent_id);
   return mains.map((m) => ({ main: m, subs: all.filter((c) => c.parent_id === m.id) }));
 }
